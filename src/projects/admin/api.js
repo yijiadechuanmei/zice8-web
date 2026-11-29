@@ -458,6 +458,30 @@ export function clearQualityMonthData(activityKey, payload) {
   })
 }
 
+const novoQualityMonthAdminBase = (activityKey) => `/novo-quality-month/admin/activities/${encodeURIComponent(activityKey)}`
+
+export function getNovoQualityMonthSettings(activityKey) {
+  return adminRequest(`${novoQualityMonthAdminBase(activityKey)}/settings`)
+}
+
+export function updateNovoQualityMonthCurrentWeek(activityKey, weekNo) {
+  return adminRequest(`${novoQualityMonthAdminBase(activityKey)}/current-week`, {
+    method: 'PUT', body: JSON.stringify({ weekNo }),
+  })
+}
+
+export function updateNovoQualityMonthWeekSchedule(activityKey, weekNo, payload) {
+  return adminRequest(`${novoQualityMonthAdminBase(activityKey)}/weeks/${encodeURIComponent(weekNo)}/schedule`, {
+    method: 'PUT', body: JSON.stringify(payload),
+  })
+}
+
+export function clearNovoQualityMonthData(activityKey, payload) {
+  return adminRequest(`${novoQualityMonthAdminBase(activityKey)}/clear-data`, {
+    method: 'POST', body: JSON.stringify({ ...payload, confirm: 'CLEAR_NOVO_QUALITY_MONTH_DATA' }),
+  })
+}
+
 export function reviewNanshaOpenMicEntry(activityKey, entryId, payload) {
   return adminRequest(`/admin/activities/${activityKey}/nansha-open-mic/entries/${entryId}/review`, {
     method: 'POST',

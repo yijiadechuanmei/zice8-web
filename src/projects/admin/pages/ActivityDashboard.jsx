@@ -422,6 +422,24 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
       ]
     }
 
+    if (activity.type === 'novo_quality_month') {
+      const qualityMonth = overview?.novoQualityMonth || {}
+      const currentWeek = qualityMonth.currentWeekStats || {}
+      return [
+        { label: '当前周期', value: qualityMonth.currentWeek ?? 1, suffix: '周' },
+        { label: '当前周开始答题', value: currentWeek.startedCount ?? 0 },
+        { label: '当前周完成答题', value: currentWeek.finishedCount ?? 0 },
+        { label: '当前周合格人数', value: currentWeek.passCount ?? 0 },
+        { label: '累计开始答题', value: qualityMonth.startedCount ?? 0 },
+        { label: '累计完成答题', value: qualityMonth.finishedCount ?? 0 },
+        { label: '累计合格人次', value: qualityMonth.passCount ?? 0 },
+        { label: '平均得分', value: Number(qualityMonth.averageScore ?? 0).toFixed(1) },
+        { label: '平均答题用时', value: Number(qualityMonth.averageDurationSeconds ?? 0).toFixed(1), suffix: '秒' },
+        { label: 'PV', value: overview?.pv ?? 0, tooltip: pvHint },
+        { label: 'UV', value: overview?.uv ?? 0, tooltip: uvHint },
+      ]
+    }
+
     if (activity.type === 'material_review_registration') {
       const materialRegistration = overview?.materialRegistration || {}
       return [
@@ -609,6 +627,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
     ...item,
     label: `第${item.weekNo}周`,
   }))
+  const novoQualityMonthWeekStats = (overview?.novoQualityMonth?.weeks || []).map((item) => ({ ...item, label: `第${item.weekNo}周` }))
   const nanshaLifecycleTrend = mergeNanshaLifecycleTrend(
     charts?.nanshaOpenMic?.registrationTrend,
     charts?.nanshaOpenMic?.reviewTrend,
@@ -838,6 +857,20 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
                       { key: 'averageCorrectCount', name: '平均答对题数' },
                     ]}
                   />
+                </ChartPanel>
+              </Col>
+            </Row>
+          ) : null}
+          {activity.type === 'novo_quality_month' ? (
+            <Row gutter={[16, 16]}>
+              <Col xs={24} xl={12}>
+                <ChartPanel title="各周答题情况" description="每周开始及完成的人次">
+                  <LazyChart type="bar" data={novoQualityMonthWeekStats} series={[{ key: 'startedCount', name: '开始答题' }, { key: 'finishedCount', name: '完成答题' }]} />
+                </ChartPanel>
+              </Col>
+              <Col xs={24} xl={12}>
+                <ChartPanel title="各周答题得分" description="已完成答题的平均得分和合格人次">
+                  <LazyChart type="bar" data={novoQualityMonthWeekStats} series={[{ key: 'averageScore', name: '平均得分' }, { key: 'passCount', name: '合格人次' }]} />
                 </ChartPanel>
               </Col>
             </Row>
@@ -1080,7 +1113,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
             </Row>
           ) : null}
 
-          {activity.type === 'treehole' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'appointment' || activity.type === 'phase_quiz_lottery' || activity.type === 'otsuka_quality_month_quiz' || activity.type === 'material_review_registration' || activity.type === 'artist_call_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isTjrcbPensionManual || isWinterMeet || isAntiFraudBoardGame || isLuckyDraw || isMaotaiCCreateFun ? null : (
+          {activity.type === 'treehole' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'appointment' || activity.type === 'phase_quiz_lottery' || activity.type === 'otsuka_quality_month_quiz' || activity.type === 'novo_quality_month' || activity.type === 'material_review_registration' || activity.type === 'artist_call_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isTjrcbPensionManual || isWinterMeet || isAntiFraudBoardGame || isLuckyDraw || isMaotaiCCreateFun ? null : (
             <Row gutter={[16, 16]}>
               <Col xs={24} xl={8}>
                 <ChartPanel title="近 7 天 PV/UV 趋势" description={charts?.access?.message}>

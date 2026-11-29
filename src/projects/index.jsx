@@ -28,6 +28,7 @@ const LongwenBeerQuizProject = lazy(() => import('./longwen-beer-quiz/index.jsx'
 const BocTianjinBranchProject = lazy(() => import('./boc-tianjin-branch/index.jsx'))
 const RiderSafetySurveyProject = lazy(() => import('./rider-safety-survey/index.jsx'))
 const QualityMonthProject = lazy(() => import('./quality-month/index.jsx'))
+const NovoQualityMonthProject = lazy(() => import('./novo-quality-month/index.jsx'))
 const LvyuanFruitfulGamesProject = lazy(() => import('./lvyuan-fruitful-games/index.jsx'))
 const SilkRoadShoppingListProject = lazy(() => import('./silk-road-shopping-list/index.jsx'))
 const SilkRoadShoppingListCopyProject = lazy(() => import('./silk-road-shopping-list-2026-2/index.jsx'))
@@ -64,6 +65,7 @@ const activityTypeProjects = {
   boc_tianjin_branch: BocTianjinBranchProject,
   rider_safety_survey: RiderSafetySurveyProject,
   otsuka_quality_month_quiz: QualityMonthProject,
+  novo_quality_month: NovoQualityMonthProject,
   lvyuan_consumer_game_collection: LvyuanFruitfulGamesProject,
   silk_road_shopping_list: SilkRoadShoppingListProject,
   xiangyu_global_treasure: XiangyuGlobalTreasureProject,
@@ -119,6 +121,11 @@ export const projectRoutes = [
   {
     path: '/quality-month/:activityKey',
     Component: QualityMonthProject,
+    activityGate: true,
+  },
+  {
+    path: '/novo-quality-month/:activityKey',
+    Component: NovoQualityMonthProject,
     activityGate: true,
   },
   {
