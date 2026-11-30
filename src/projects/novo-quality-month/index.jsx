@@ -168,7 +168,8 @@ export default function NovoQualityMonthProject({ routeParams }) {
                 const picked = (feedback?.selectedOptions || selected).includes(optionIndex)
                 const correct = feedback?.correctOptions?.includes(optionIndex)
                 return <button key={`${question.id}-${optionIndex}`} type="button" role={question.type === 'multi' ? 'checkbox' : 'radio'} aria-checked={picked} disabled={Boolean(feedback)} className={`${picked ? 'is-picked' : ''} ${feedback && correct ? 'is-correct' : ''} ${feedback && picked && !correct ? 'is-wrong' : ''}`} onClick={() => choose(optionIndex)}>
-                  <span>{LETTERS[optionIndex]}、</span>{option}
+                  {feedback && correct ? <span className="nqm-correct-answer-label">【正确答案】</span> : null}
+                  <span className="nqm-option-letter">{LETTERS[optionIndex]}、</span>{option}
                 </button>
               })}
             </div>

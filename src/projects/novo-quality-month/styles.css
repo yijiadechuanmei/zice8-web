@@ -100,7 +100,8 @@
   overflow-wrap: anywhere;
   touch-action: manipulation;
 }
-.nqm-options button span { display: inline-block; min-width: 54px; }
+.nqm-options button .nqm-option-letter { display: inline-block; min-width: 54px; }
+.nqm-options button .nqm-correct-answer-label { display: inline; }
 .nqm-options button.is-picked { background: rgba(57, 194, 232, .15); }
 .nqm-options button.is-correct { color: #00a35b; }
 .nqm-options button.is-wrong { color: #ec0c23; }
