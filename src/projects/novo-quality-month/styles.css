@@ -23,10 +23,7 @@
 .nqm-art { position: absolute; display: block; user-select: none; pointer-events: none; max-width: none; }
 .nqm-background { inset: 0; width: 751px; height: 1625px; }
 .nqm-home-title { left: 65px; top: 328px; width: 621px; height: 273px; }
-.nqm-home-card { left: 161px; top: 670px; width: 428px; height: 383px; }
-.nqm-home-card-current { position: absolute; z-index: 1; left: 206px; top: 674px; width: 338px; text-align: center; color: #124392; }
-.nqm-home-card-current strong { display: block; width: 172px; margin: 0 auto; padding: 4px 0 10px; background: #a8d8df; border-radius: 17px; font-size: 39px; line-height: 54px; }
-.nqm-home-card-current span { display: block; margin-top: 21px; padding: 4px; background: #f5f9fc; font-size: 35px; font-weight: 700; }
+.nqm-home-card { left: 161px; top: 670px; width: 428px; height: auto; }
 .nqm-heading-rays { left: 239px; top: 309px; width: 272px; height: 29px; }
 .nqm-rules-heading { left: 277px; top: 295px; width: 198px; height: 50px; }
 .nqm-rules-art { left: 69px; top: 390px; width: 613px; height: 546px; }
@@ -114,8 +111,7 @@
 .nqm-result-score { position: absolute; left: 139px; top: 510px; width: 475px; height: 51px; }
 .nqm-result-score img { left: 0; top: 0; width: 475px; height: 51px; }
 .nqm-result-score strong { position: absolute; top: 4px; left: 178px; width: 296px; text-align: center; color: #090d83; font-size: 37px; line-height: 43px; }
-.nqm-next-week { left: 125px; top: 785px; width: 498px; height: 62px; }
-.nqm-finish-message { position: absolute; top: 785px; left: 0; width: 100%; text-align: center; color: #090d83; font-size: 49px; font-weight: 800; }
+.nqm-result-message { position: absolute; top: 785px; left: 0; width: 100%; margin: 0; text-align: center; color: #090d83; font-size: 49px; line-height: 1.25; font-weight: 800; }
 .nqm-loading { position: absolute; top: 730px; left: 0; width: 100%; text-align: center; color: #090d83; font-size: 30px; }
 .nqm-error { position: absolute; z-index: 5; top: 1178px; left: 67px; width: 617px; margin: 0; padding: 10px 18px; border-radius: 12px; background: rgba(255, 242, 242, .96); color: #b20026; font-size: 26px; text-align: center; }
 

@@ -43,7 +43,8 @@ function ArtButton({ name, label, onClick, disabled = false, className = '' }) {
 function createPreview(phase) {
   const question = { id: '1', type: 'single', title: 'AI最适合辅助以下哪项工作？', options: ['独立批放行', 'CAPA趋势分析', 'QA审批签字', '最终偏差结论'] }
   const answer = { questionId: '1', selectedOptions: [phase === 'wrong' ? 2 : 1], correctOptions: [1], isCorrect: phase !== 'wrong', points: phase === 'wrong' ? 0 : 20 }
-  return { activity: { title: '诺和诺德 2026年质量月', activityKey: 'nnqm26' }, currentWeek: 1, totalWeeks: 4, weekTitle: 'GDP 达人，AI 小助手', phase: ['quiz', 'correct', 'wrong'].includes(phase) ? 'quiz' : phase === 'result' ? 'result' : 'home', attemptId: 'preview', questions: [question, question, question, { ...question, type: 'judge' }, { ...question, type: 'multi' }], answers: ['correct', 'wrong', 'result'].includes(phase) ? [answer] : [], totalQuestions: 5, score: 80, passed: true, profile: { initials: 'NN', area: 'STJ' } }
+  const isResult = phase === 'result' || phase === 'result-fail'
+  return { activity: { title: '诺和诺德 2026年质量月', activityKey: 'nnqm26' }, currentWeek: 1, totalWeeks: 4, weekTitle: 'GDP 达人，AI 小助手', phase: ['quiz', 'correct', 'wrong'].includes(phase) ? 'quiz' : isResult ? 'result' : 'home', attemptId: 'preview', questions: [question, question, question, { ...question, type: 'judge' }, { ...question, type: 'multi' }], answers: ['correct', 'wrong', 'result'].includes(phase) ? [answer] : [], totalQuestions: 5, score: phase === 'result-fail' ? 60 : 80, passed: phase !== 'result-fail', profile: { initials: 'NN', area: 'STJ' } }
 }
 
 export default function NovoQualityMonthProject({ routeParams }) {
@@ -140,8 +141,7 @@ export default function NovoQualityMonthProject({ routeParams }) {
         {visibleScene === 'loading' ? <p className="nqm-loading">{error || '正在加载质量月答题…'}</p> : null}
         {visibleScene === 'home' ? <>
           <Art name="home-title-quality-month" className="nqm-home-title" />
-          <Art name="home-ai-helper-card" className="nqm-home-card" />
-          {state?.currentWeek > 1 ? <div className="nqm-home-card-current"><strong>第{state.currentWeek}周</strong><span>{state.weekTitle}</span></div> : null}
+          <Art name={String(state?.currentWeek || 1)} className="nqm-home-card" />
           <ArtButton name="btn-home-go" label="进入活动" onClick={() => { setScene(hasSavedProfile ? 'rules' : 'form'); setError('') }} />
         </> : null}
         {visibleScene === 'form' ? <>
@@ -180,7 +180,7 @@ export default function NovoQualityMonthProject({ routeParams }) {
         </> : null}
         {visibleScene === 'result' ? <>
           <div className="nqm-result-score"><Art name="result-final-score-field" /><strong>{state?.score ?? 0}</strong></div>
-          {state?.currentWeek < 4 ? <Art name="result-next-week-message" className="nqm-next-week" /> : <p className="nqm-finish-message">感谢参与质量月答题</p>}
+          <p className="nqm-result-message">{Number(state?.score ?? 0) >= 70 ? '恭喜您 成绩合格' : '很遗憾 成绩不合格'}</p>
           <ArtButton name="btn-quiz-finish" label="结束" onClick={closeResult} />
         </> : null}
         {error && visibleScene !== 'loading' ? <p className="nqm-error" role="alert">{error}</p> : null}
