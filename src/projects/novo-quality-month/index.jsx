@@ -86,6 +86,7 @@ export default function NovoQualityMonthProject({ routeParams }) {
   const question = state?.questions?.[index]
   const feedback = state?.answers?.find((answer) => answer.questionId === question?.id)
   const visibleScene = scene || state?.phase || 'loading'
+  const hasSavedProfile = Boolean(state?.profile?.initials?.trim() && state?.profile?.area?.trim())
 
   function choose(optionIndex) {
     if (feedback) return
@@ -141,7 +142,7 @@ export default function NovoQualityMonthProject({ routeParams }) {
           <Art name="home-title-quality-month" className="nqm-home-title" />
           <Art name="home-ai-helper-card" className="nqm-home-card" />
           {state?.currentWeek > 1 ? <div className="nqm-home-card-current"><strong>第{state.currentWeek}周</strong><span>{state.weekTitle}</span></div> : null}
-          <ArtButton name="btn-home-go" label="进入活动" onClick={() => { setScene('form'); setError('') }} />
+          <ArtButton name="btn-home-go" label="进入活动" onClick={() => { setScene(hasSavedProfile ? 'rules' : 'form'); setError('') }} />
         </> : null}
         {visibleScene === 'form' ? <>
           <div className="nqm-form-illustration">
