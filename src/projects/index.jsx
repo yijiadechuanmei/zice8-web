@@ -48,6 +48,7 @@ const PhotoScreenProject = lazy(() => import('./photo-screen/index.jsx'))
 const LiubaiAssessmentProject = lazy(() => import('./liubai-assessment/index.jsx'))
 
 const activityTypeProjects = {
+  swap_poll: lazy(() => import("./swap-poll/index.jsx")),
   winter_meet: WinterMeetProject,
   treehole: TreeholeProject,
   liubai_assessment: LiubaiAssessmentProject,

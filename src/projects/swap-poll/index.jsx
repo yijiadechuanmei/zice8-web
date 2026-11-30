@@ -1,0 +1,313 @@
+import { useEffect, useRef, useState } from 'react'
+import { request } from '../../shared/api/request'
+import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
+import { useWechatShare } from '../../shared/hooks/useWechatShare'
+import './style.css'
+
+const phones = ['19882617696', '19882617697']
+const statusText = {
+  ready: '待领取',
+  locked: '客服办理中',
+  paid: '已发放',
+  full: '名额已满',
+}
+
+export default function SwapPoll({ routeParams }) {
+  const key = routeParams.activityKey
+  const path = '/swap-poll/' + encodeURIComponent(key)
+  const [config, setConfig] = useState(null)
+  const [data, setData] = useState(null)
+  const [index, setIndex] = useState(-1)
+  const [answers, setAnswers] = useState([])
+  const [other, setOther] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [backward, setBackward] = useState(false)
+  const start = useRef(null)
+  const submitting = useRef(false)
+  const { authReady, blockedMessage } = useWechatAuth(key, config)
+  useWechatShare(key, config)
+
+  useEffect(() => {
+    let live = true
+    request('/activities/' + encodeURIComponent(key) + '/public-config', {
+      skipAuth: true,
+    })
+      .then((c) => {
+        if (live) setConfig(c)
+      })
+      .catch((e) => {
+        if (live) setError(e.message)
+      })
+    return () => {
+      live = false
+    }
+  }, [key])
+  useEffect(() => {
+    if (!authReady) return
+    let live = true
+    request(path)
+      .then((d) => {
+        if (live) setData(d)
+      })
+      .catch((e) => {
+        if (live) setError(e.message)
+      })
+    return () => {
+      live = false
+    }
+  }, [authReady, path])
+
+  const q = data?.questions[index]
+  const values = answers[index] || []
+  const record = data?.record
+  const last = !!q && index === data.questions.length - 1
+  function choose(v) {
+    if (busy) return
+    let next = [v]
+    if (q.multiple) {
+      next = values.includes(v) ? values.filter((x) => x !== v) : [...values, v]
+      if (q.id === 4 && next.includes(6))
+        next = v === 6 ? [6] : next.filter((x) => x !== 6)
+    }
+    setAnswers((prev) => {
+      const copy = [...prev]
+      copy[index] = next
+      return copy
+    })
+    setError('')
+  }
+  function go(i) {
+    setBackward(i < index)
+    setIndex(i)
+    setError('')
+  }
+  async function advance(submit = false) {
+    if (!q || submitting.current) return
+    if (!values.length || (q.id === 3 && values.includes(4) && !other.trim())) {
+      setError(values.length ? '请填写其他充电方式' : '请先选择答案')
+      return
+    }
+    if (!last) {
+      go(index + 1)
+      return
+    }
+    if (!submit) return
+    submitting.current = true
+    setBusy(true)
+    setError('')
+    try {
+      const result = await request(path, {
+        method: 'POST',
+        body: JSON.stringify({ answers, other }),
+      })
+      setData((d) => ({ ...d, record: result }))
+    } catch (e) {
+      setError(e.message || '提交失败，请重试')
+    } finally {
+      submitting.current = false
+      setBusy(false)
+    }
+  }
+  const hero = !q && !record
+  return (
+    <main className={'sp-shell ' + (hero ? 'sp-hero' : '')}>
+      <div className="sp-inner">
+        <header className="sp-head">
+          <span className="sp-brand">
+            <i aria-hidden="true">ϟ</i> 小正快跑
+          </span>
+          <span>四川 · 广安</span>
+        </header>
+        {record ? (
+          <section className="sp-result">
+            <span className="sp-kicker">调研已完成</span>
+            <h1>谢谢你的回答。</h1>
+            <p>你的用车体验，将帮助我们了解广安车主的换电需求。</p>
+            <div className="sp-ticket">
+              <div>
+                <span>{record.code ? '现金奖励' : '本次奖励'}</span>
+                <b>{statusText[record.state]}</b>
+              </div>
+              {record.code ? (
+                <>
+                  <strong>
+                    10 <small>元</small>
+                  </strong>
+                  <label>领取码</label>
+                  <output>{record.code}</output>
+                </>
+              ) : (
+                <p>前 100 份奖励资格已发完，你的问卷已成功提交。</p>
+              )}
+            </div>
+            {record.state === 'ready' && (
+              <p>
+                请保存本页截图，加入「小正换电广安车主群」，私信群内客服领取。领取码仅可使用一次，请勿发到群聊。
+              </p>
+            )}
+            {record.state === 'locked' && (
+              <p>客服正在处理，请在原会话中确认转账进度。</p>
+            )}
+            {record.state === 'paid' && (
+              <p>客服已登记发放，请在原微信会话中查看。</p>
+            )}
+            {config?.mobileConfig?.groupQrUrl && record.state === 'ready' && (
+              <img
+                className="sp-qr"
+                src={config.mobileConfig.groupQrUrl}
+                alt="长按识别广安车主群二维码"
+              />
+            )}
+            {record.code && (
+              <div className="sp-contacts">
+                联系活动客服
+                {phones.map((p) => (
+                  <a key={p} href={'tel:' + p}>
+                    {p}
+                  </a>
+                ))}
+              </div>
+            )}
+          </section>
+        ) : hero ? (
+          <>
+            <section className="sp-intro">
+              <span className="sp-kicker">广安车主调研问卷</span>
+              <h1>
+                小正快跑
+                <br />
+                换电宝<span>。</span>
+              </h1>
+              <p>
+                电池自己买，平时在家充，
+                <br />
+                出门按需换满电。
+              </p>
+            </section>
+            <div className="sp-art">
+              <img
+                src={
+                  'https://assets.zice8.com/swap_poll/' +
+                  encodeURIComponent(key) +
+                  '/product.png'
+                }
+                alt="小正快跑换电柜、电池与电动车"
+              />
+            </div>
+            <div className="sp-models">
+              {[
+                ['Pro', '50'],
+                ['MAX', '100'],
+                ['Ultra', '150'],
+              ].map(([name, km]) => (
+                <div key={name}>
+                  <b>{name}</b>
+                  <span>续航 {km} 公里</span>
+                </div>
+              ))}
+            </div>
+            <footer className="sp-foot">
+              <p>
+                {data?.remaining === 0
+                  ? '奖励名额已满，仍可提交问卷'
+                  : '前 100 份有效问卷可领 10 元，每个微信限一次'}
+              </p>
+              {error ? (
+                <button onClick={() => window.location.reload()}>
+                  {error} · 点击重试
+                </button>
+              ) : (
+                <button
+                  disabled={!data || !!blockedMessage}
+                  onClick={() => go(0)}
+                >
+                  {blockedMessage || (data ? '开始调研　→' : '正在加载问卷…')}
+                </button>
+              )}
+              <small>18 道题目　/　约 3 分钟</small>
+            </footer>
+          </>
+        ) : (
+          <>
+            <div className="sp-progress">
+              <span>车主问卷</span>
+              <b>
+                {String(index + 1).padStart(2, '0')}{' '}
+                <em>/ {data.questions.length}</em>
+              </b>
+            </div>
+            <div className="sp-track">
+              <i
+                style={{
+                  width: ((index + 1) / data.questions.length) * 100 + '%',
+                }}
+              />
+            </div>
+            <section
+              key={index}
+              className={'sp-question ' + (backward ? 'sp-prev' : '')}
+              onTouchStart={(e) => {
+                start.current = [e.touches[0].clientX, e.touches[0].clientY]
+              }}
+              onTouchEnd={(e) => {
+                if (!start.current || busy) return
+                const dx = e.changedTouches[0].clientX - start.current[0],
+                  dy = e.changedTouches[0].clientY - start.current[1]
+                start.current = null
+                if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.6)
+                  return
+                if (dx > 0 && index > 0) go(index - 1)
+                else if (dx < 0 && !last) advance()
+              }}
+            >
+              <span className="sp-kicker">
+                {q.multiple ? '多选题' : '单选题'}
+              </span>
+              <h2>{q.title}</h2>
+              <div
+                className={
+                  'sp-options ' + (q.options.length > 5 ? 'sp-dense' : '')
+                }
+              >
+                {q.options.map((o, v) => (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    key={v}
+                    aria-pressed={values.includes(v)}
+                    onClick={() => choose(v)}
+                  >
+                    <i>{String.fromCharCode(65 + v)}</i>
+                    <span>{o}</span>
+                  </button>
+                ))}
+              </div>
+              {q.id === 3 && values.includes(4) && (
+                <input
+                  className="sp-other"
+                  aria-label="其他充电方式"
+                  placeholder="请填写其他充电方式"
+                  maxLength={120}
+                  value={other}
+                  onChange={(e) => setOther(e.target.value)}
+                />
+              )}
+            </section>
+            <footer className="sp-nav">
+              <span role="alert">{error}</span>
+              <div>
+                <button disabled={busy} onClick={() => go(index - 1)}>
+                  上一步
+                </button>
+                <button disabled={busy} onClick={() => advance(true)}>
+                  {busy ? '正在提交…' : last ? '提交问卷' : '下一题　→'}
+                </button>
+              </div>
+            </footer>
+          </>
+        )}
+      </div>
+    </main>
+  )
+}

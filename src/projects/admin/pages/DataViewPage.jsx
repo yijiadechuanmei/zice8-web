@@ -9,12 +9,14 @@ import { LvyuanParticipantsPage } from '../components/LvyuanFruitfulAdmin'
 import SafeDriverQuizAdmin from '../components/SafeDriverQuizAdmin'
 import PinganFamilyAdmin from '../components/PinganFamilyAdmin'
 import TreeholeAdmin from '../components/TreeholeAdmin'
+import SwapPollAdmin from "../components/SwapPollAdmin";
 import WinterMeetAdmin from '../components/WinterMeetAdmin'
 
 const pageSize = 20
 const emptyData = { columns: [], rows: [], pagination: { page: 1, pageSize, total: 0 } }
 
 export default function DataViewPage({ activity, phaseScope = 'all' }) {
+  if (activity.type === "swap_poll") return <SwapPollAdmin activity={activity} />
   if (activity.type === 'winter_meet') return <Tabs defaultActiveKey="works" items={[
     { key: 'works', label: '作品管理', children: <WinterMeetAdmin activity={activity} /> },
     { key: 'records', label: '参与数据', children: <GenericDataViewPage activity={activity} phaseScope={phaseScope} /> },
