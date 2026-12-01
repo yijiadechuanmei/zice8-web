@@ -110,19 +110,20 @@ export default function SwapPoll({ routeParams }) {
     }
   }
   const hero = !q && !record
+  const screen = record ? 'result' : hero ? 'home' : 'survey'
   return (
-    <main className={'sp-shell ' + (hero ? 'sp-hero' : '')}>
+    <main className={'sp-shell sp-' + screen + '-screen'}>
       <div className="sp-inner">
         <header className="sp-head">
           <span className="sp-brand">
-            <i aria-hidden="true">ϟ</i> 小正快跑
+            <i className="sp-mark" aria-hidden="true" /> 小正快跑
           </span>
-          <span>四川 · 广安</span>
+          <span className="sp-location">四川 / 广安</span>
         </header>
         {record ? (
           <section className="sp-result">
-            <span className="sp-kicker">调研已完成</span>
-            <h1>谢谢你的回答。</h1>
+            <span className="sp-complete">问卷已提交</span>
+            <h1>感谢你的参与。</h1>
             <p>你的用车体验，将帮助我们了解广安车主的换电需求。</p>
             <div className="sp-ticket">
               <div>
@@ -134,7 +135,7 @@ export default function SwapPoll({ routeParams }) {
                   <strong>
                     10 <small>元</small>
                   </strong>
-                  <label>领取码</label>
+                  <span className="sp-code-label">专属领取码</span>
                   <output>{record.code}</output>
                 </>
               ) : (
@@ -173,19 +174,15 @@ export default function SwapPoll({ routeParams }) {
         ) : hero ? (
           <>
             <section className="sp-intro">
-              <span className="sp-kicker">广安车主调研问卷</span>
+              <span className="sp-kicker">小正快跑换电宝</span>
               <h1>
-                小正快跑
+                广安车主
                 <br />
-                换电宝<span>。</span>
+                调研问卷
               </h1>
-              <p>
-                电池自己买，平时在家充，
-                <br />
-                出门按需换满电。
-              </p>
+              <p>你平时怎样给电动车补电？</p>
             </section>
-            <div className="sp-art">
+            <figure className="sp-art">
               <img
                 src={
                   'https://assets.zice8.com/swap_poll/' +
@@ -194,44 +191,51 @@ export default function SwapPoll({ routeParams }) {
                 }
                 alt="小正快跑换电柜、电池与电动车"
               />
-            </div>
-            <div className="sp-models">
-              {[
-                ['Pro', '50'],
-                ['MAX', '100'],
-                ['Ultra', '150'],
-              ].map(([name, km]) => (
-                <div key={name}>
-                  <b>{name}</b>
-                  <span>续航 {km} 公里</span>
+            </figure>
+            <div className="sp-home-base">
+              <div className="sp-models" aria-label="各型号续航">
+                {[
+                  ['Pro', '50'],
+                  ['MAX', '100'],
+                  ['Ultra', '150'],
+                ].map(([name, km]) => (
+                  <div key={name}>
+                    <b>{name}</b>
+                    <span>
+                      {km} <small>km</small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <footer className="sp-foot">
+                <div className="sp-survey-info">
+                  <strong>18 道题目</strong>
+                  <span>约 3 分钟</span>
                 </div>
-              ))}
+                <p>
+                  {data?.remaining === 0
+                    ? '奖励名额已满，仍可提交问卷'
+                    : '前 100 份有效问卷可领 10 元，每个微信限一次'}
+                </p>
+                {error ? (
+                  <button onClick={() => window.location.reload()}>
+                    {error} · 点击重试
+                  </button>
+                ) : (
+                  <button
+                    disabled={!data || !!blockedMessage}
+                    onClick={() => go(0)}
+                  >
+                    {blockedMessage || (data ? '开始调研' : '正在加载问卷…')}
+                  </button>
+                )}
+              </footer>
             </div>
-            <footer className="sp-foot">
-              <p>
-                {data?.remaining === 0
-                  ? '奖励名额已满，仍可提交问卷'
-                  : '前 100 份有效问卷可领 10 元，每个微信限一次'}
-              </p>
-              {error ? (
-                <button onClick={() => window.location.reload()}>
-                  {error} · 点击重试
-                </button>
-              ) : (
-                <button
-                  disabled={!data || !!blockedMessage}
-                  onClick={() => go(0)}
-                >
-                  {blockedMessage || (data ? '开始调研　→' : '正在加载问卷…')}
-                </button>
-              )}
-              <small>18 道题目　/　约 3 分钟</small>
-            </footer>
           </>
         ) : (
           <>
             <div className="sp-progress">
-              <span>车主问卷</span>
+              <span>广安车主调研</span>
               <b>
                 {String(index + 1).padStart(2, '0')}{' '}
                 <em>/ {data.questions.length}</em>
@@ -280,6 +284,10 @@ export default function SwapPoll({ routeParams }) {
                   >
                     <i>{String.fromCharCode(65 + v)}</i>
                     <span>{o}</span>
+                    <span
+                      className={'sp-choice ' + (q.multiple ? 'sp-check' : '')}
+                      aria-hidden="true"
+                    />
                   </button>
                 ))}
               </div>
