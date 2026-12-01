@@ -27,6 +27,8 @@ const RULES = [
   "活动开始时间：2026年11月27日-2026年12月1日",
   "活动地点：蕉城夜市",
 ];
+const CHALLENGE_DEADLINE = Date.parse("2026-12-01T23:59:59+08:00");
+const challengeClosed = () => Date.now() >= CHALLENGE_DEADLINE;
 const formatTime = (ms = 0) => `${(ms / 1000).toFixed(1)} 秒`;
 const rankPageSize = () => {
   const height = window.innerHeight;
@@ -396,7 +398,7 @@ export default function TrafficQuizProject({ routeParams }) {
     if (move) {
       const attemptedToday = Number(next.usedToday) > 0;
       setPage(
-        !attemptedToday
+        !attemptedToday || (now >= CHALLENGE_DEADLINE && next.attempt?.status === "in_progress")
           ? "home"
           : next.attempt?.status === "in_progress"
             ? "quiz"
@@ -519,6 +521,10 @@ export default function TrafficQuizProject({ routeParams }) {
   }, [page, state]);
   const start = async () => {
     if (actionBusy.current) return;
+    if (challengeClosed()) {
+      setModal("活动已截止");
+      return;
+    }
     if (!authReady) {
       setModal(blockedMessage || "正在确认微信身份，请稍后重试");
       return;
