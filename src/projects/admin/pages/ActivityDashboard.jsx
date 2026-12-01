@@ -50,6 +50,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
   const isFifteenthFiveICan = activity.type === 'fifteenth_five_i_can'
   const isLuckyDraw = activity.type === 'lucky_draw_20260920'
   const isMaotaiCCreateFun = activity.type === 'maotai_c_create_fun_20260923'
+  const isEquipmentVisit = activity.type === 'equipment_visit'
   const isTianfuReading = activity.type === 'tianfu_new_district_reading_20260927'
   const phaseParams = useMemo(() => activity.type === 'phase_quiz_lottery' && phaseScope !== 'all'
     ? { phaseNo: phaseScope }
@@ -123,6 +124,14 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
 
   const metrics = useMemo(() => {
     const sourceOverview = sourceAccess?.overview || {}
+    if (isEquipmentVisit) return [
+      { label: '累计到访人数', value: overview?.participantCount ?? 0, tooltip: '首次扫码并完成微信身份识别的去重人数；重复进入保留原到访序号。' },
+      { label: '今日新增到访', value: overview?.todayParticipantCount ?? 0, tooltip: '按北京时间自然日和首次到访时间统计。' },
+      { label: 'PV', value: overview?.pv ?? 0, tooltip: pvHint, hint: overview?.accessStats?.dataAvailable === false ? '暂无访问埋点数据' : '' },
+      { label: 'UV', value: overview?.uv ?? 0, tooltip: uvHint },
+      { label: '今日 PV', value: overview?.todayPv ?? 0, tooltip: pvHint },
+      { label: '今日 UV', value: overview?.todayUv ?? 0, tooltip: uvHint },
+    ]
     if (isWinterMeet) return [
       { label: 'PV', value: overview?.pv ?? 0, tooltip: pvHint, hint: overview?.accessStats?.dataAvailable === false ? '暂无访问埋点数据' : '' },
       { label: 'UV', value: overview?.uv ?? 0, tooltip: uvHint },
@@ -587,7 +596,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
       { label: '完成数', value: overview?.completionCount ?? videoRank.completedCount ?? 0 },
       { label: '完成率', value: Math.round(Number(overview?.completionRate ?? 0)), suffix: '%' },
     ]
-  }, [activity.type, isAntiFraudBoardGame, isLiubaiAssessment, isLuckyDraw, isMaotaiCCreateFun, isTianfuReading, isTjrcbPensionManual, isWinterMeet, isXiwuqiRoadNight, overview, sourceAccess])
+  }, [activity.type, isAntiFraudBoardGame, isEquipmentVisit, isLiubaiAssessment, isLuckyDraw, isMaotaiCCreateFun, isTianfuReading, isTjrcbPensionManual, isWinterMeet, isXiwuqiRoadNight, overview, sourceAccess])
 
   const participantTrend = (charts?.participants?.trend || []).map((item) => ({ ...item, participants: item.value || 0 }))
   const luckyDrawTrend = (charts?.luckyDraw?.drawTrend || []).map((item, index) => ({
@@ -719,6 +728,20 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
       {activity.type === 'treehole' ? null : <Paragraph className="admin-muted">
         PV：{pvHint} UV：{uvHint}
       </Paragraph>}
+
+      {isEquipmentVisit ? <Row gutter={[16, 16]}>
+        <Col xs={24} xl={12}>
+          <ChartPanel title="近 7 天新增到访" description="按首次到访时间统计，重复扫码不增加人数">
+            <LazyChart type="bar" data={participantTrend} series={[{ key: 'participants', name: '新增到访' }]} emptyText="暂无到访记录" />
+          </ChartPanel>
+        </Col>
+        <Col xs={24} xl={12}>
+          <ChartPanel title="近 7 天 PV/UV 趋势" description={charts?.access?.message}>
+            {charts?.access?.dataAvailable ? <LazyChart type="line" data={charts.access.pvUvTrend || []} series={[{ key: 'pv', name: 'PV' }, { key: 'uv', name: 'UV' }]} />
+              : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={charts?.access?.message || '暂无访问埋点数据'} />}
+          </ChartPanel>
+        </Col>
+      </Row> : null}
 
       {activity.type === 'safe_driver_quiz_lottery' ? <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>

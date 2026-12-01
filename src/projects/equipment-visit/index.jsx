@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { trackPageView } from '../../shared/analytics'
 import { request } from '../../shared/api/request'
 import ActivityBgmPlayer from '../../shared/components/ActivityBgmPlayer'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
@@ -30,6 +31,10 @@ export default function EquipmentVisit({ routeParams }) {
   const asset = (name) => `${assetsBase}/${ASSET_FILES[name]}`
 
   useWechatShare(activityKey, config)
+
+  useEffect(() => {
+    if (authReady && config) trackPageView(activityKey, '/equipment-visit', { activityType: TYPE })
+  }, [activityKey, authReady, config])
 
   useEffect(() => {
     let active = true
