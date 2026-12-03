@@ -39,6 +39,7 @@ export default function PinganGoodDriverProject({ routeParams }) {
   const { authReady, blockedMessage } = useWechatAuth(activityKey, publicConfig)
   const shareConfig = useMemo(() => publicConfig ? { ...publicConfig, shareTitle: publicConfig.title } : null, [publicConfig])
   useWechatShare(activityKey, shareConfig)
+  const activityEnded = Boolean(publicConfig?.endTime && Date.now() > new Date(publicConfig.endTime).getTime())
 
   useEffect(() => {
     return () => { window.clearTimeout(toastTimer.current); window.clearTimeout(drawTimer.current); window.clearTimeout(afterToastTimer.current) }
@@ -61,7 +62,8 @@ export default function PinganGoodDriverProject({ routeParams }) {
     let active = true
     getState(activityKey).then((state) => {
       if (!active) return
-      if (state.won && !state.claimSubmitted) setPage('claim')
+      if (state.status === 'ended') setPage('home')
+      else if (state.won && !state.claimSubmitted) setPage('claim')
       else if (state.status === 'in_progress') { setQuestion(state.question); setQuestionNo(state.questionNo); setPage('quiz') }
     }).catch((error) => { if (active) showComingSoonToast(error.message || '活动状态加载失败') })
     return () => { active = false }
@@ -112,7 +114,11 @@ export default function PinganGoodDriverProject({ routeParams }) {
       setDrawFinished(false)
       setWheelRotation(0)
       setPage('quiz')
-    } catch (error) { showComingSoonToast(error.message || '开始答题失败') }
+    } catch (error) {
+      if (String(error.message || '').includes('活动已结束')) {
+        showComingSoonToast('活动已截止', () => setPage('home'))
+      } else showComingSoonToast(error.message || '开始答题失败')
+    }
     finally { setBusy(false) }
   }
 
@@ -237,7 +243,10 @@ export default function PinganGoodDriverProject({ routeParams }) {
             className="pgd-start-button"
             type="button"
             aria-label="查看游戏规则"
-            onClick={() => setPage('rules')}
+            onClick={() => {
+              if (activityEnded) showComingSoonToast('活动已截止')
+              else setPage('rules')
+            }}
           />
         ) : page === 'rules' ? (
           <button
