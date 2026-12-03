@@ -29,6 +29,14 @@ function makeInviteUrl(name) {
   return url.toString()
 }
 
+function InvitationCopy({ name = '' }) {
+  return <section className="ei-invite-copy" aria-label="邀请函正文">
+    <div className="ei-invite-salutation"><span>尊敬的</span>{name && <strong className="ei-invitee-name">{name}</strong>}<span>阁下：</span></div>
+    <p className="ei-invite-hello">您好！</p>
+    <p className="ei-invite-message">值此辞旧迎新之际，诚邀您参加将于<br />2027年1月23日举办的“携全球洞见，筑<br />产业新质”2027 NAAP &amp; DCVA 新春联<br />谊晚会。</p>
+  </section>
+}
+
 export default function EventInviteProject({ routeParams }) {
   const activityKey = routeParams?.activityKey || KEY
   const [config, setConfig] = useState(null)
@@ -64,11 +72,7 @@ function NameSetup({ assetsBase }) {
   return <main className="ei-shell">
     <div className="ei-stage">
       <Image src={asset('scene_title_divider')} className="ei-background" />
-      <section className="ei-setup-copy" aria-label="邀请函正文">
-        <div className="ei-setup-salutation"><span>尊敬的</span><span>阁下：</span></div>
-        <p className="ei-setup-hello">您好！</p>
-        <p className="ei-setup-message">值此辞旧迎新之际，诚邀您参加将于<br />2027年1月23日举办的“携全球洞见，筑<br />产业新质”2027 NAAP &amp; DCVA 新春联<br />谊晚会。</p>
-      </section>
+      <InvitationCopy />
       <form className="ei-setup-form" onSubmit={createLink}>
         <label className="ei-visually-hidden" htmlFor="ei-invitee-name">受邀人姓名</label>
         <input id="ei-invitee-name" value={name} onChange={(event) => { setName(event.target.value); setError('') }} maxLength={100} autoComplete="name" enterKeyHint="done" placeholder="请输入姓名" />
@@ -168,8 +172,7 @@ function Invitation({ activityKey, config, inviteeName }) {
     <div className="ei-stage">
       <Image src={asset(page === 0 ? 'scene_title_divider' : page === 1 || page === 4 ? 'scene_title_lower' : 'scene_title_upper')} className="ei-background" />
       {page === 0 && <section className="ei-scene" aria-label="专属邀请函">
-        <Image src={asset('text_invitation_intro')} className="ei-intro-text" alt="诚邀您参加2027新春联谊晚会" />
-        <strong className="ei-intro-name">{inviteeName}</strong>
+        <InvitationCopy name={inviteeName} />
       </section>}
       {page === 1 && <section className="ei-scene" aria-label="邀请函正文">
         <Image src={asset('panel_invitation_letter')} className="ei-letter" alt="邀请函" />
