@@ -51,6 +51,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
   const isLuckyDraw = activity.type === 'lucky_draw_20260920'
   const isMaotaiCCreateFun = activity.type === 'maotai_c_create_fun_20260923'
   const isEquipmentVisit = activity.type === 'equipment_visit'
+  const isEventInvite = activity.type === 'event_invite'
   const isTianfuReading = activity.type === 'tianfu_new_district_reading_20260927'
   const phaseParams = useMemo(() => activity.type === 'phase_quiz_lottery' && phaseScope !== 'all'
     ? { phaseNo: phaseScope }
@@ -124,6 +125,16 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
 
   const metrics = useMemo(() => {
     const sourceOverview = sourceAccess?.overview || {}
+    if (isEventInvite) return [
+      { label: 'PV', value: overview?.pv ?? 0, tooltip: pvHint },
+      { label: 'UV', value: overview?.uv ?? 0, tooltip: uvHint },
+      { label: '今日 PV', value: overview?.todayPv ?? 0 },
+      { label: '今日 UV', value: overview?.todayUv ?? 0 },
+      { label: '已报名人数', value: overview?.participantCount ?? 0, tooltip: '成功提交参会信息的微信用户数。' },
+      { label: '今日报名', value: overview?.todayParticipantCount ?? 0, tooltip: '按北京时间自然日统计。' },
+      { label: '报名掼蛋争霸赛', value: overview?.eventInvite?.cardGameCount ?? 0 },
+      { label: '报名贺岁联欢宴', value: overview?.eventInvite?.dinnerCount ?? 0 },
+    ]
     if (isEquipmentVisit) return [
       { label: '累计到访人数', value: overview?.participantCount ?? 0, tooltip: '首次扫码并完成微信身份识别的去重人数；重复进入保留原到访序号。' },
       { label: '今日新增到访', value: overview?.todayParticipantCount ?? 0, tooltip: '按北京时间自然日和首次到访时间统计。' },
@@ -596,7 +607,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
       { label: '完成数', value: overview?.completionCount ?? videoRank.completedCount ?? 0 },
       { label: '完成率', value: Math.round(Number(overview?.completionRate ?? 0)), suffix: '%' },
     ]
-  }, [activity.type, isAntiFraudBoardGame, isEquipmentVisit, isLiubaiAssessment, isLuckyDraw, isMaotaiCCreateFun, isTianfuReading, isTjrcbPensionManual, isWinterMeet, isXiwuqiRoadNight, overview, sourceAccess])
+  }, [activity.type, isAntiFraudBoardGame, isEquipmentVisit, isEventInvite, isLiubaiAssessment, isLuckyDraw, isMaotaiCCreateFun, isTianfuReading, isTjrcbPensionManual, isWinterMeet, isXiwuqiRoadNight, overview, sourceAccess])
 
   const participantTrend = (charts?.participants?.trend || []).map((item) => ({ ...item, participants: item.value || 0 }))
   const luckyDrawTrend = (charts?.luckyDraw?.drawTrend || []).map((item, index) => ({
@@ -733,6 +744,20 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
         <Col xs={24} xl={12}>
           <ChartPanel title="近 7 天新增到访" description="按首次到访时间统计，重复扫码不增加人数">
             <LazyChart type="bar" data={participantTrend} series={[{ key: 'participants', name: '新增到访' }]} emptyText="暂无到访记录" />
+          </ChartPanel>
+        </Col>
+        <Col xs={24} xl={12}>
+          <ChartPanel title="近 7 天 PV/UV 趋势" description={charts?.access?.message}>
+            {charts?.access?.dataAvailable ? <LazyChart type="line" data={charts.access.pvUvTrend || []} series={[{ key: 'pv', name: 'PV' }, { key: 'uv', name: 'UV' }]} />
+              : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={charts?.access?.message || '暂无访问埋点数据'} />}
+          </ChartPanel>
+        </Col>
+      </Row> : null}
+
+      {isEventInvite ? <Row gutter={[16, 16]}>
+        <Col xs={24} xl={12}>
+          <ChartPanel title="近 7 天报名趋势" description="按成功提交参会信息的时间统计">
+            <LazyChart type="bar" data={participantTrend} series={[{ key: 'participants', name: '报名人数' }]} emptyText="暂无报名记录" />
           </ChartPanel>
         </Col>
         <Col xs={24} xl={12}>
@@ -1136,7 +1161,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
             </Row>
           ) : null}
 
-          {activity.type === 'treehole' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'appointment' || activity.type === 'phase_quiz_lottery' || activity.type === 'otsuka_quality_month_quiz' || activity.type === 'novo_quality_month' || activity.type === 'material_review_registration' || activity.type === 'artist_call_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isTjrcbPensionManual || isWinterMeet || isAntiFraudBoardGame || isLuckyDraw || isMaotaiCCreateFun ? null : (
+          {activity.type === 'treehole' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'appointment' || activity.type === 'phase_quiz_lottery' || activity.type === 'otsuka_quality_month_quiz' || activity.type === 'novo_quality_month' || activity.type === 'material_review_registration' || activity.type === 'artist_call_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isTjrcbPensionManual || isWinterMeet || isEventInvite || isAntiFraudBoardGame || isLuckyDraw || isMaotaiCCreateFun ? null : (
             <Row gutter={[16, 16]}>
               <Col xs={24} xl={8}>
                 <ChartPanel title="近 7 天 PV/UV 趋势" description={charts?.access?.message}>
@@ -1214,7 +1239,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
                 </ChartPanel>
               </Col>
             </Row>
-          ) : activity.type === 'treehole' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isWinterMeet || isAntiFraudBoardGame ? null : (
+          ) : activity.type === 'treehole' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isWinterMeet || isEventInvite || isAntiFraudBoardGame ? null : (
             <Card className="admin-card">
               <Title level={5}>专项统计</Title>
               <Text type="secondary">当前活动类型暂未接入专项图表，已展示通用统计。</Text>

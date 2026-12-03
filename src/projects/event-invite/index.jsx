@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { trackPageView } from '../../shared/analytics'
 import { request } from '../../shared/api/request'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
@@ -29,6 +30,16 @@ function makeInviteUrl(name) {
   return url.toString()
 }
 
+function resumePage(activityKey, inviteeName) {
+  if (!getQueryParam('token')) return 1
+  try {
+    const key = `event-invite-resume:${activityKey}:${inviteeName}`
+    const page = Number(sessionStorage.getItem(key))
+    sessionStorage.removeItem(key)
+    return [2, 3].includes(page) ? page : 1
+  } catch { return 1 }
+}
+
 function InvitationCopy({ name = '' }) {
   return <section className="ei-invite-copy" aria-label="邀请函正文">
     <div className="ei-invite-salutation"><span>尊敬的</span>{name && <strong className="ei-invitee-name">{name}</strong>}<span>阁下：</span></div>
@@ -41,23 +52,23 @@ export default function EventInviteProject({ routeParams }) {
   const activityKey = routeParams?.activityKey || KEY
   const [config, setConfig] = useState(null)
   const [configError, setConfigError] = useState('')
-  const inviteeName = cleanName(getQueryParam('name'))
+  const [inviteeName, setInviteeName] = useState(() => cleanName(getQueryParam('name')))
 
   useEffect(() => {
     let active = true
     request(`/activities/${encodeURIComponent(activityKey)}/public-config`, { skipAuth: true })
-      .then((data) => { if (active) { setConfig(data); document.title = data?.title || '2027新春联谊晚会' } })
+      .then((data) => { if (active) { setConfig(data); document.title = data?.title || '2027新春联谊晚会'; trackPageView(activityKey, '/event-invite', { activityType: TYPE }) } })
       .catch((error) => { if (active) setConfigError(error.message || '活动加载失败') })
     return () => { active = false }
   }, [activityKey])
 
   if (configError) return <div className="ei-load-error" role="alert">{configError}</div>
   if (!config) return <div className="ei-load-error">活动加载中…</div>
-  if (!inviteeName) return <NameSetup assetsBase={config.mobileConfig?.assetsBaseUrl || FALLBACK_ASSETS} />
+  if (!inviteeName) return <NameSetup assetsBase={config.mobileConfig?.assetsBaseUrl || FALLBACK_ASSETS} onSetName={setInviteeName} />
   return <Invitation activityKey={activityKey} config={config} inviteeName={inviteeName} />
 }
 
-function NameSetup({ assetsBase }) {
+function NameSetup({ assetsBase, onSetName }) {
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const asset = (filename) => `${assetsBase}/${filename}.png`
@@ -66,10 +77,11 @@ function NameSetup({ assetsBase }) {
     event.preventDefault()
     const value = cleanName(name)
     if (!value) { setError('请先填写受邀人姓名'); return }
-    window.location.assign(makeInviteUrl(value))
+    window.history.replaceState(window.history.state, '', makeInviteUrl(value))
+    onSetName(value)
   }
 
-  return <main className="ei-shell">
+  return <main className="ei-shell ei-setup-shell">
     <div className="ei-stage">
       <Image src={asset('scene_title_divider')} className="ei-background" />
       <InvitationCopy />
@@ -85,14 +97,14 @@ function NameSetup({ assetsBase }) {
 
 function Invitation({ activityKey, config, inviteeName }) {
   const previewPage = import.meta.env.DEV ? Number(getQueryParam('preview')) : 0
-  const [page, setPage] = useState([1, 2, 3, 4].includes(previewPage) ? previewPage : 0)
+  const [page, setPage] = useState(() => [1, 2, 3, 4].includes(previewPage) ? previewPage : resumePage(activityKey, inviteeName))
   const [submission, setSubmission] = useState(null)
   const [submissionLoaded, setSubmissionLoaded] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({ ...initialForm, name: inviteeName })
   const touchStart = useRef(null)
-  const { authReady, blockedMessage, reauth } = useWechatAuth(activityKey, config)
+  const { authReady, blockedMessage, reauth } = useWechatAuth(activityKey, page >= 2 ? config : null)
   const assetsBase = config.mobileConfig?.assetsBaseUrl || FALLBACK_ASSETS
   const asset = useCallback((filename) => `${assetsBase}/${filename}.png`, [assetsBase])
   const shareConfig = useMemo(() => ({
@@ -113,12 +125,16 @@ function Invitation({ activityKey, config, inviteeName }) {
   }, [activityKey, authReady, reauth])
 
   const next = useCallback(() => {
-    if (page < 2) { setPage(page + 1); return }
+    if (page === 1) {
+      try { sessionStorage.setItem(`event-invite-resume:${activityKey}:${inviteeName}`, '2') } catch { /* Storage may be unavailable. */ }
+      setPage(2)
+      return
+    }
     if (page === 2) {
       if (!submissionLoaded) { setError('报名状态正在加载，请稍后重试'); return }
       setPage(submission ? 4 : 3)
     }
-  }, [page, submission, submissionLoaded])
+  }, [activityKey, inviteeName, page, submission, submissionLoaded])
 
   function onTouchStart(event) {
     if (event.target.closest('form')) return
@@ -132,7 +148,7 @@ function Invitation({ activityKey, config, inviteeName }) {
     if (Math.abs(dy) < 48 || dx > Math.abs(dy)) return
     if (dy > 0) next()
     else if (page === 4 || page === 3) setPage(2)
-    else if (page > 0) setPage(page - 1)
+    else if (page > 1) setPage(page - 1)
   }
 
   function update(event) {
@@ -163,17 +179,17 @@ function Invitation({ activityKey, config, inviteeName }) {
         const data = await getSubmission(activityKey).catch(() => null)
         if (data?.hasSubmitted) { setSubmission(data.submission); setPage(4); setError(''); return }
       }
-      if (err.status === 401) reauth('event-invite-submit')
+      if (err.status === 401) {
+        try { sessionStorage.setItem(`event-invite-resume:${activityKey}:${inviteeName}`, '3') } catch { /* Storage may be unavailable. */ }
+        reauth('event-invite-submit')
+      }
       setError(err.message || '提交失败，请稍后重试')
     } finally { setBusy(false) }
   }
 
   return <main className="ei-shell" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
     <div className="ei-stage">
-      <Image src={asset(page === 0 ? 'scene_title_divider' : page === 1 || page === 4 ? 'scene_title_lower' : 'scene_title_upper')} className="ei-background" />
-      {page === 0 && <section className="ei-scene" aria-label="专属邀请函">
-        <InvitationCopy name={inviteeName} />
-      </section>}
+      <Image src={asset(page === 1 || page === 4 ? 'scene_title_lower' : 'scene_title_upper')} className="ei-background" />
       {page === 1 && <section className="ei-scene" aria-label="邀请函正文">
         <Image src={asset('panel_invitation_letter')} className="ei-letter" alt="邀请函" />
         <strong className="ei-letter-name">{inviteeName}</strong>
@@ -184,27 +200,25 @@ function Invitation({ activityKey, config, inviteeName }) {
       </section>}
       {page === 3 && <section className="ei-scene" aria-label="提交参会信息">
         <form className="ei-registration" onSubmit={submit}>
-          <h2>参会信息</h2>
           <div className="ei-fields">
             {[
               ['name', '姓名', '请输入姓名', 'text'],
               ['phone', '手机', '请输入手机号码', 'tel'],
               ['company', '公司', '请输入公司', 'text'],
               ['position', '职位', '请输入职位', 'text'],
-              ['email', '邮箱', '选填', 'email'],
+              ['email', '邮箱', '请输入邮箱（选填）', 'email'],
             ].map(([name, label, placeholder, type]) => <label key={name} className="ei-field"><span>{label}</span><input name={name} type={type} value={form[name]} onChange={update} placeholder={placeholder} maxLength={name === 'phone' ? 11 : 100} autoComplete={name === 'name' ? 'name' : name === 'phone' ? 'tel' : 'off'} /></label>)}
           </div>
-          <fieldset className="ei-events"><legend>请选择参加的活动（可多选）</legend>{EVENT_OPTIONS.map((option) => <label key={option.value}><input type="checkbox" checked={form.events.includes(option.value)} onChange={() => toggleEvent(option.value)} />{option.label}</label>)}</fieldset>
-          <p className="ei-notice">掼蛋比赛嘉宾请于12:00–12:45签到，比赛13:00开始，13:30后停止入场。</p>
+          <fieldset className="ei-events"><legend>请选择参加的活动（可多选）：</legend>{EVENT_OPTIONS.map((option) => <label key={option.value}><input type="checkbox" checked={form.events.includes(option.value)} onChange={() => toggleEvent(option.value)} />{option.label}</label>)}</fieldset>
+          <p className="ei-notice">特别提醒：<br />1. 请参与掼蛋比赛的嘉宾于12:00-12:45完成现场签到。<br />2. 掼蛋比赛13:00正式开始，13:30后禁止入场。<br />3. 掼蛋比赛不接受现场报名。<br />4. 本活动最终解释权归主办方所有。</p>
           {error && <p className="ei-form-error" role="alert">{error}</p>}
-          <button className="ei-submit" type="submit" disabled={busy}>{busy ? '提交中…' : '提交信息'}</button>
+          <button className="ei-submit" type="submit" disabled={busy}>{busy ? '提交中…' : '提交'}</button>
         </form>
       </section>}
       {page === 4 && <section className="ei-scene" aria-label="报名结果">
         <Image src={asset('status_registration_success')} className="ei-success" alt="感谢您的注册，我们已为您预留坐席" />
       </section>}
     </div>
-    {page < 3 && <button className="ei-next" type="button" onClick={next} aria-label="上滑进入下一页"><span>上滑继续</span><span aria-hidden="true">⌃</span></button>}
     {page !== 3 && error && <div className="ei-toast" role="alert">{error}</div>}
     {blockedMessage && !previewPage && <div className="ei-blocked" role="alert">{blockedMessage}</div>}
   </main>
