@@ -57,19 +57,23 @@ function NameSetup({ assetsBase }) {
   function createLink(event) {
     event.preventDefault()
     const value = cleanName(name)
-    if (!value) { setError('请先填写邀请人姓名'); return }
+    if (!value) { setError('请先填写受邀人姓名'); return }
     window.location.assign(makeInviteUrl(value))
   }
 
   return <main className="ei-shell">
     <div className="ei-stage">
       <Image src={asset('scene_title_divider')} className="ei-background" />
-      <form className="ei-setup-card" onSubmit={createLink}>
-        <h1>设置邀请人姓名</h1>
-        <p>填写受邀嘉宾的姓名，生成专属邀请函。</p>
-        <label><span>受邀人姓名</span><input value={name} onChange={(event) => { setName(event.target.value); setError('') }} maxLength={100} autoComplete="name" placeholder="请输入姓名" /></label>
-        {error && <p className="ei-form-error" role="alert">{error}</p>}
-        <button type="submit">生成邀请函</button>
+      <section className="ei-setup-copy" aria-label="邀请函正文">
+        <div className="ei-setup-salutation"><span>尊敬的</span><span>阁下：</span></div>
+        <p className="ei-setup-hello">您好！</p>
+        <p className="ei-setup-message">值此辞旧迎新之际，诚邀您参加将于<br />2027年1月23日举办的“携全球洞见，筑<br />产业新质”2027 NAAP &amp; DCVA 新春联<br />谊晚会。</p>
+      </section>
+      <form className="ei-setup-form" onSubmit={createLink}>
+        <label className="ei-visually-hidden" htmlFor="ei-invitee-name">受邀人姓名</label>
+        <input id="ei-invitee-name" value={name} onChange={(event) => { setName(event.target.value); setError('') }} maxLength={100} autoComplete="name" enterKeyHint="done" placeholder="请输入姓名" />
+        <button type="submit">设置</button>
+        {error && <p className="ei-setup-error" role="alert">{error}</p>}
       </form>
     </div>
   </main>
