@@ -90,19 +90,19 @@
 .ei-form-error { margin: calc(var(--ei-u) * 10) 0 0; color: #a00000; font-size: calc(var(--ei-u) * 21); line-height: 1.4; }
 .ei-invite-copy { position: absolute; inset: 0; pointer-events: none; color: #fff; font-weight: 400; }
 .ei-invite-salutation {
-  position: absolute; left: calc(var(--ei-u) * 71); top: calc(var(--ei-u) * 767);
+  position: absolute; left: calc(var(--ei-u) * 75); top: calc(var(--ei-u) * 733);
   width: calc(var(--ei-u) * 371); display: flex; justify-content: space-between;
-  font-size: calc(var(--ei-u) * 31); line-height: 1.4; white-space: nowrap;
+  font-size: calc(var(--ei-u) * 38); line-height: 1.2; white-space: nowrap;
 }
 .ei-invitee-name { max-width: calc(var(--ei-u) * 170); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-weight: 600; }
 .ei-invite-hello {
-  position: absolute; left: calc(var(--ei-u) * 146); top: calc(var(--ei-u) * 850);
-  margin: 0; font-size: calc(var(--ei-u) * 31); line-height: 1.4;
+  position: absolute; left: calc(var(--ei-u) * 149); top: calc(var(--ei-u) * 822);
+  margin: 0; font-size: calc(var(--ei-u) * 38); line-height: 1.2;
 }
 .ei-invite-message {
-  position: absolute; left: calc(var(--ei-u) * 71); top: calc(var(--ei-u) * 924);
-  width: calc(var(--ei-u) * 625); margin: 0;
-  font-size: calc(var(--ei-u) * 30); line-height: calc(var(--ei-u) * 69);
+  position: absolute; left: calc(var(--ei-u) * 75); top: calc(var(--ei-u) * 889);
+  width: calc(var(--ei-u) * 601); margin: 0; overflow: hidden;
+  font-size: calc(var(--ei-u) * 38); line-height: calc(var(--ei-u) * 69);
   white-space: nowrap;
 }
 .ei-setup-form { position: absolute; inset: 0; pointer-events: none; }
