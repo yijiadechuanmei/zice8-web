@@ -45,7 +45,7 @@ function InvitationCopy({ name = '' }) {
   return <section className="ei-invite-copy" aria-label="邀请函正文">
     <div className="ei-invite-salutation"><span>尊敬的</span>{name && <strong className="ei-invitee-name">{name}</strong>}<span>阁下：</span></div>
     <p className="ei-invite-hello">您好！</p>
-    <p className="ei-invite-message">值此辞旧迎新之际，诚邀您参加将于<br />2027年1月23日举办的“携全球洞见，筑<br />产业新质”2027 NAAP &amp; DCVA 新春联<br />谊晚会。</p>
+    <p className="ei-invite-message">值此辞旧迎新之际，诚邀您参加将于2027年1月23日举办的“携全球洞见，筑产业新质”2027 NAAP &amp; DCVA 新春联谊晚会。</p>
   </section>
 }
 

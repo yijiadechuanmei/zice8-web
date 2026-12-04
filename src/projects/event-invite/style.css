@@ -85,9 +85,9 @@
 }
 .ei-invite-message {
   position: absolute; left: calc(var(--ei-u) * 75); top: calc(var(--ei-u) * 889);
-  width: calc(var(--ei-u) * 601); margin: 0; overflow: hidden;
+  width: calc(var(--ei-u) * 601); margin: 0; overflow: visible;
   font-size: calc(var(--ei-u) * 38); line-height: calc(var(--ei-u) * 69);
-  white-space: nowrap;
+  white-space: normal; overflow-wrap: anywhere;
 }
 .ei-setup-form { position: absolute; inset: 0; pointer-events: none; }
 .ei-setup-form input, .ei-setup-form button { pointer-events: auto; position: absolute; left: 50%; transform: translateX(-50%); font-family: inherit; }
