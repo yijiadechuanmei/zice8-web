@@ -25,20 +25,21 @@
 .ei-background { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ei-scene { position: absolute; inset: 0; }
 .ei-swipe-hint {
-  position: fixed; z-index: 4; left: 50%; bottom: max(14px, env(safe-area-inset-bottom));
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  transform: translateX(-50%); color: #ffe5ad;
-  font-size: calc(var(--ei-u) * 22); letter-spacing: .08em;
-  text-shadow: 0 1px 5px rgba(104, 17, 3, .85);
+  position: fixed; z-index: 4; left: 50%; bottom: max(8px, env(safe-area-inset-bottom));
+  width: 42px; height: 32px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 0;
+  transform: translateX(-50%); border-radius: 18px;
+  background: rgba(111, 5, 2, .72); border: 1px solid rgba(255, 238, 201, .72);
+  box-shadow: 0 2px 8px rgba(65, 0, 0, .32);
   pointer-events: none; animation: ei-swipe-bob 1.4s ease-in-out infinite;
 }
 .ei-swipe-hint i {
-  width: calc(var(--ei-u) * 18); height: calc(var(--ei-u) * 18);
-  border-top: 2px solid currentColor; border-left: 2px solid currentColor;
-  transform: rotate(45deg);
-  filter: drop-shadow(0 1px 3px rgba(104, 17, 3, .75));
+  display: block; width: 10px; height: 10px; flex: none;
+  border-top: 2px solid #fff2d2; border-left: 2px solid #fff2d2;
+  transform: translateY(3px) rotate(45deg);
+  filter: drop-shadow(0 1px 1px rgba(65, 0, 0, .9));
 }
-@keyframes ei-swipe-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@keyframes ei-swipe-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
 .ei-letter { position: absolute; left: calc(var(--ei-u) * 53); top: calc(var(--ei-u) * 570); width: calc(var(--ei-u) * 644); height: calc(var(--ei-u) * 954); }
 .ei-letter-name { position: absolute; left: calc(var(--ei-u) * 130); top: calc(var(--ei-u) * 712); width: calc(var(--ei-u) * 110); overflow: hidden; white-space: nowrap; text-align: center; color: #342014; font-size: calc(var(--ei-u) * 18); line-height: 1.2; }
 .ei-details { position: absolute; left: calc(var(--ei-u) * 70); top: calc(var(--ei-u) * 580); width: calc(var(--ei-u) * 608); height: calc(var(--ei-u) * 222); }

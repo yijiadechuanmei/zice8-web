@@ -288,7 +288,7 @@ function Invitation({ activityKey, config, inviteeName }) {
         <Image src={asset('status_registration_success')} className="ei-success" alt="感谢您的注册，我们已为您预留坐席" />
       </section>}
     </div>
-    {[1, 2].includes(page) && <div className="ei-swipe-hint" aria-label="上滑继续"><span>上滑继续</span><i aria-hidden="true" /></div>}
+    {[1, 2].includes(page) && <div className="ei-swipe-hint" aria-label="向上滑动继续"><i aria-hidden="true" /><i aria-hidden="true" /></div>}
     {page !== 3 && error && <div className="ei-toast" role="alert">{error}</div>}
     {formToast && <div className="ei-form-toast-mask"><div className="ei-form-toast" role="alert">{formToast}</div></div>}
     {blockedMessage && !previewPage && <div className="ei-blocked" role="alert">{blockedMessage}</div>}
