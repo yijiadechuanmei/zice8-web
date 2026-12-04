@@ -96,7 +96,7 @@ function NameSetup({ assetsBase, onSetName }) {
     onSetName(value)
     setSuccess('设置成功')
     window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setSuccess(''), 2200)
+    toastTimer.current = window.setTimeout(() => setSuccess(''), 1500)
     document.activeElement?.blur?.()
   }
 
@@ -111,7 +111,7 @@ function NameSetup({ assetsBase, onSetName }) {
         {error && <p className="ei-setup-error" role="alert">{error}</p>}
       </form>
     </div>
-    {success && <div className="ei-toast" role="status">{success}</div>}
+    {success && <div className="ei-form-toast-mask"><div className="ei-form-toast" role="status">{success}</div></div>}
   </main>
 }
 
