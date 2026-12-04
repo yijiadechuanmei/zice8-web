@@ -60,7 +60,6 @@ export default function EventInviteProject({ routeParams }) {
     if (!inviteeName) return config
     return {
       ...config,
-      shareTitle: `${inviteeName}，诚邀您参加2027新春联谊晚会`,
       shareLink: makeInviteUrl(inviteeName),
       shareImage: config.shareImage || `${config.mobileConfig?.assetsBaseUrl || FALLBACK_ASSETS}/scene_title_divider.png`,
     }
