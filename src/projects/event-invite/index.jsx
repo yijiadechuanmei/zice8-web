@@ -12,10 +12,10 @@ const TYPE = 'event_invite'
 const KEY = 'naap27'
 const FALLBACK_ASSETS = `https://assets.zice8.com/${TYPE}/${KEY}`
 const EVENT_OPTIONS = [
-  { value: 'card_game', label: '12:00-17:00 “宏兴杯”掼蛋争霸赛' },
+  { value: 'card_game', label: '12:00-17:00 掼蛋争霸赛' },
   { value: 'dinner', label: '18:00-22:00 贺岁联欢宴' },
 ]
-const initialForm = { name: '', phone: '', company: '', position: '', email: '', events: [] }
+const initialForm = { name: '', phone: '', company: '', position: '', events: [] }
 
 function Image({ src, className = '', alt = '' }) {
   return <img className={`ei-image ${className}`} src={src} alt={alt} draggable="false" />
@@ -225,14 +225,13 @@ function Invitation({ activityKey, config, inviteeName }) {
     event.preventDefault()
     if (busy || formToast) return
     setError('')
-    const payload = { ...form, name: cleanName(form.name), phone: form.phone.trim(), company: form.company.trim(), position: form.position.trim(), email: form.email.trim() || undefined }
+    const payload = { ...form, name: cleanName(form.name), phone: form.phone.trim(), company: form.company.trim(), position: form.position.trim() }
     const validationError = !payload.name ? '请填写姓名'
       : !payload.phone ? '请填写手机号'
         : !/^1\d{10}$/.test(payload.phone) ? '手机号格式错误，请填写11位手机号'
           : !payload.company ? '请填写公司名称'
             : !payload.position ? '请填写职位'
-              : payload.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email) ? '邮箱格式错误，请填写正确的邮箱地址'
-                : payload.events.length === 0 ? '请至少选择一项参加活动' : ''
+              : payload.events.length === 0 ? '请至少选择一项参加活动' : ''
     if (validationError) {
       showFormToast(validationError)
       return
@@ -276,11 +275,10 @@ function Invitation({ activityKey, config, inviteeName }) {
               ['phone', '手机', '请输入手机号码', 'tel'],
               ['company', '公司', '请输入公司', 'text'],
               ['position', '职位', '请输入职位', 'text'],
-              ['email', '邮箱', '请输入邮箱（选填）', 'email'],
             ].map(([name, label, placeholder, type]) => <label key={name} className="ei-field"><span>{label}</span><input name={name} type={type} value={form[name]} onChange={update} placeholder={placeholder} maxLength={name === 'phone' ? 11 : 100} autoComplete={name === 'name' ? 'name' : name === 'phone' ? 'tel' : 'off'} /></label>)}
           </div>
           <fieldset className="ei-events"><legend>请选择参加的活动（可多选）：</legend>{EVENT_OPTIONS.map((option) => <label key={option.value}><input type="checkbox" checked={form.events.includes(option.value)} onChange={() => toggleEvent(option.value)} />{option.label}</label>)}</fieldset>
-          <p className="ei-notice">特别提醒：<br />1. 请参与掼蛋比赛的嘉宾于12:00-12:45完成现场签到。<br />2. 掼蛋比赛13:00正式开始，13:30后禁止入场。<br />3. 掼蛋比赛不接受现场报名。<br />4. 本活动最终解释权归主办方所有。</p>
+          <p className="ei-notice">特别提醒：<br />1. 请参与掼蛋比赛的嘉宾于11:00-11:45完成现场签到。<br />2. 掼蛋比赛12:00正式开始，12:30后禁止入场。<br />3. 掼蛋比赛不接受现场报名。<br />4. 本活动最终解释权归主办方所有。</p>
           {error && <p className="ei-form-error" role="alert">{error}</p>}
           <button className="ei-submit" type="submit" disabled={busy}>{busy ? '提交中…' : '提交'}</button>
         </form>
