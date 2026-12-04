@@ -18,23 +18,13 @@
   position: relative;
   flex: none;
   width: min(100vw, 560px);
-  height: calc(var(--ei-u) * 1448);
-  overflow: hidden;
-}
-.ei-artwork {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 100%;
   height: calc(var(--ei-u) * 1625);
-  transform: translateY(-50%);
-  overflow: hidden;
 }
 .ei-image { display: block; max-width: none; pointer-events: none; user-select: none; }
 .ei-background { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ei-scene { position: absolute; inset: 0; }
-.ei-letter { position: absolute; left: calc(var(--ei-u) * 53); top: calc(var(--ei-u) * 590); width: calc(var(--ei-u) * 644); height: calc(var(--ei-u) * 954); }
-.ei-letter-name { position: absolute; left: calc(var(--ei-u) * 158); top: calc(var(--ei-u) * 741); width: calc(var(--ei-u) * 110); overflow: hidden; white-space: nowrap; text-align: center; color: #342014; font-size: calc(var(--ei-u) * 15); line-height: 1.2; }
+.ei-letter { position: absolute; left: calc(var(--ei-u) * 53); top: calc(var(--ei-u) * 570); width: calc(var(--ei-u) * 644); height: calc(var(--ei-u) * 954); }
+.ei-letter-name { position: absolute; left: calc(var(--ei-u) * 130); top: calc(var(--ei-u) * 712); width: calc(var(--ei-u) * 110); overflow: hidden; white-space: nowrap; text-align: center; color: #342014; font-size: calc(var(--ei-u) * 18); line-height: 1.2; }
 .ei-details { position: absolute; left: calc(var(--ei-u) * 70); top: calc(var(--ei-u) * 580); width: calc(var(--ei-u) * 608); height: calc(var(--ei-u) * 222); }
 .ei-schedule { position: absolute; left: calc(var(--ei-u) * 70); top: calc(var(--ei-u) * 900); width: calc(var(--ei-u) * 608); height: calc(var(--ei-u) * 458); }
 .ei-success { position: absolute; left: calc(var(--ei-u) * 160); top: calc(var(--ei-u) * 820); width: calc(var(--ei-u) * 430); height: calc(var(--ei-u) * 253); }
@@ -43,16 +33,16 @@
 .ei-form-frame {
   position: absolute;
   left: calc(var(--ei-u) * 28);
-  top: calc(var(--ei-u) * 590);
+  top: calc(var(--ei-u) * 570);
   width: calc(var(--ei-u) * 695);
   height: calc(var(--ei-u) * 939);
 }
 .ei-registration {
   position: absolute;
   left: calc(var(--ei-u) * 76);
-  top: calc(var(--ei-u) * 636);
+  top: calc(var(--ei-u) * 616);
   width: calc(var(--ei-u) * 599);
-  max-height: calc(50svh + var(--ei-u) * 176.5 - 16px);
+  max-height: calc(50svh + var(--ei-u) * 196.5 - 16px);
   padding: 0 0 calc(var(--ei-u) * 24);
   overflow-y: auto;
   overscroll-behavior: contain;

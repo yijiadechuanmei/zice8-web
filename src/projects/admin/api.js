@@ -68,6 +68,10 @@ export function deleteWinterMeetEntry(activityKey, entryId) {
   return adminRequest(`/admin/activities/${encodeURIComponent(activityKey)}/winter-meet/entries/${encodeURIComponent(entryId)}`, { method: 'DELETE' })
 }
 
+export function clearEventInviteUserData(activityKey, userId) {
+  return adminRequest(`/admin/activities/${encodeURIComponent(activityKey)}/event-invite/users/${encodeURIComponent(userId)}/registration`, { method: 'DELETE' })
+}
+
 export function getActivityConfig(activityKey) {
   return adminRequest(`/admin/activities/${activityKey}/config`)
 }

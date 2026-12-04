@@ -103,7 +103,6 @@ function NameSetup({ assetsBase, onSetName }) {
 
   return <main className="ei-shell ei-setup-shell">
     <div className="ei-stage">
-      <div className="ei-artwork">
       <Image src={asset('scene_title_divider')} className="ei-background" />
       <InvitationCopy name={cleanName(name)} />
       <form className="ei-setup-form" onSubmit={createLink}>
@@ -112,7 +111,6 @@ function NameSetup({ assetsBase, onSetName }) {
         <button type="submit">设置</button>
         {error && <p className="ei-setup-error" role="alert">{error}</p>}
       </form>
-      </div>
     </div>
     {success && <div className="ei-toast" role="status">{success}</div>}
   </main>
@@ -212,7 +210,6 @@ function Invitation({ activityKey, config, inviteeName }) {
 
   return <main className="ei-shell" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onWheel={onWheel}>
     <div className="ei-stage">
-      <div className="ei-artwork">
       <Image src={asset(page === 4 ? 'scene_title_lower' : 'scene_title_upper')} className="ei-background" />
       {page === 1 && <section className="ei-scene" aria-label="邀请函正文">
         <Image src={asset('panel_invitation_letter')} className="ei-letter" alt="邀请函" />
@@ -243,7 +240,6 @@ function Invitation({ activityKey, config, inviteeName }) {
       {page === 4 && <section className="ei-scene" aria-label="报名结果">
         <Image src={asset('status_registration_success')} className="ei-success" alt="感谢您的注册，我们已为您预留坐席" />
       </section>}
-      </div>
     </div>
     {page !== 3 && error && <div className="ei-toast" role="alert">{error}</div>}
     {blockedMessage && !previewPage && <div className="ei-blocked" role="alert">{blockedMessage}</div>}

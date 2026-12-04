@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Alert, Button, Card, Input, InputNumber, Popconfirm, Select, Space, Switch, Table, Tag, Typography, message } from 'antd'
 import {
   clearLongwenBeerQuizData,
+  clearEventInviteUserData,
   clearSafeDriverQuizUserData,
   clearTrafficQuizUserData,
   clearXiangyuGlobalTreasureData,
@@ -119,6 +120,8 @@ export default function ActivityConfigPage({ activity }) {
   const [longwenClearing, setLongwenClearing] = useState(false)
   const [safeDriverUserId, setSafeDriverUserId] = useState('')
   const [safeDriverClearing, setSafeDriverClearing] = useState(false)
+  const [eventInviteUserId, setEventInviteUserId] = useState('')
+  const [eventInviteClearing, setEventInviteClearing] = useState(false)
   const [trafficQuizUserId, setTrafficQuizUserId] = useState('')
   const [trafficQuizClearing, setTrafficQuizClearing] = useState(false)
   const [xiangyuClearScope, setXiangyuClearScope] = useState('user')
@@ -455,6 +458,27 @@ export default function ActivityConfigPage({ activity }) {
       message.error(text)
     } finally {
       setSafeDriverClearing(false)
+    }
+  }
+
+  async function handleClearEventInviteUserData() {
+    const userId = eventInviteUserId.trim()
+    if (!/^[1-9]\d{0,18}$/.test(userId)) {
+      message.warning('请输入正确的用户ID')
+      return
+    }
+    setEventInviteClearing(true)
+    setError('')
+    try {
+      const result = await clearEventInviteUserData(activity.activityKey, userId)
+      message.success(`已清除用户 ${userId} 的 ${result?.cleared?.registrations || 0} 条报名记录`)
+      setEventInviteUserId('')
+    } catch (err) {
+      const text = err.message || '清除邀请函报名数据失败'
+      setError(text)
+      message.error(text)
+    } finally {
+      setEventInviteClearing(false)
     }
   }
 
@@ -1058,6 +1082,33 @@ export default function ActivityConfigPage({ activity }) {
       </div>
 
       <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        {activity.type === 'event_invite' && (
+          <Card size="small" title="按用户 ID 清除报名数据" style={{ borderColor: '#ffccc7' }}>
+            <Space direction="vertical" size={12} style={{ width: '100%' }}>
+              <Text type="secondary">仅清除该用户在当前邀请函活动的报名记录，使其可重新填写；微信账号、其他活动及访问统计不受影响。用户 ID 可在报名数据表中查看。</Text>
+              <Space wrap>
+                <Input
+                  value={eventInviteUserId}
+                  onChange={(event) => setEventInviteUserId(event.target.value.replace(/\D/g, ''))}
+                  inputMode="numeric"
+                  maxLength={19}
+                  placeholder="输入微信用户 ID"
+                  style={{ width: 240 }}
+                />
+                <Popconfirm
+                  title={`确认清除用户 ${eventInviteUserId || '-'} 的报名记录？`}
+                  description="该操作不可恢复，仅影响当前邀请函活动。"
+                  okText="确认清除"
+                  cancelText="取消"
+                  onConfirm={handleClearEventInviteUserData}
+                  disabled={!/^[1-9]\d{0,18}$/.test(eventInviteUserId)}
+                >
+                  <Button danger loading={eventInviteClearing} disabled={!/^[1-9]\d{0,18}$/.test(eventInviteUserId)}>清除该用户数据</Button>
+                </Popconfirm>
+              </Space>
+            </Space>
+          </Card>
+        )}
         {activity.type === 'pfh' && <><PinganFamilyDrawSettings key={`${activity.activityKey}-draw`} activityKey={activity.activityKey} /><PinganFamilyTestTools key={activity.activityKey} activityKey={activity.activityKey} /></>}
         {activity.type === 'cybersecurity_knowledge_challenge' && <CybersecurityChallengeAdmin key={activity.activityKey} activityKey={activity.activityKey} />}
         {activity.type === 'safe_driver_quiz_lottery' ? (
