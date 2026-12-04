@@ -31,27 +31,20 @@
 .ei-success { position: absolute; left: calc(var(--ei-u) * 160); top: calc(var(--ei-u) * 820); width: calc(var(--ei-u) * 430); height: calc(var(--ei-u) * 253); }
 .ei-submit:active, .ei-setup-form button:active { filter: brightness(.88); }
 .ei-submit:focus-visible, .ei-setup-form button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.ei-form-frame {
+.ei-form-panel {
   position: absolute;
   left: calc(var(--ei-u) * 28);
-  top: calc(var(--ei-u) * 570);
+  top: calc(var(--ei-u) * 590);
   width: calc(var(--ei-u) * 695);
-  height: calc(var(--ei-u) * 939);
+  padding: calc(var(--ei-u) * 46) calc(var(--ei-u) * 48) calc(var(--ei-u) * 44);
 }
+.ei-form-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ei-registration {
-  position: absolute;
-  left: calc(var(--ei-u) * 76);
-  top: calc(var(--ei-u) * 616);
-  width: calc(var(--ei-u) * 599);
-  max-height: calc(50svh + var(--ei-u) * 196.5 - 16px);
-  padding: 0 0 calc(var(--ei-u) * 24);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  position: relative;
+  width: 100%;
   color: #fff;
-  scrollbar-width: none;
 }
-.ei-registration::-webkit-scrollbar { display: none; }
-.ei-fields { display: grid; gap: calc(var(--ei-u) * 20); }
+.ei-fields { display: grid; gap: calc(var(--ei-u) * 16); }
 .ei-field { display: flex; align-items: center; min-height: calc(var(--ei-u) * 58); gap: calc(var(--ei-u) * 24); font-size: calc(var(--ei-u) * 28); font-weight: 400; }
 .ei-field span { width: calc(var(--ei-u) * 86); flex: none; text-align: right; }
 .ei-field input {
@@ -63,14 +56,14 @@
   outline: none; box-shadow: none;
 }
 .ei-field input:focus, .ei-field input:focus-visible { border-color: #dce1e6; outline: none; box-shadow: none; }
-.ei-events { margin: calc(var(--ei-u) * 24) 0 0; padding: 0; border: 0; font-size: calc(var(--ei-u) * 28); }
+.ei-events { margin: calc(var(--ei-u) * 20) 0 0; padding: 0; border: 0; font-size: calc(var(--ei-u) * 28); }
 .ei-events legend { margin-bottom: calc(var(--ei-u) * 12); }
 .ei-events label { display: flex; align-items: center; gap: calc(var(--ei-u) * 12); min-height: calc(var(--ei-u) * 50); }
 .ei-events input { width: calc(var(--ei-u) * 30); height: calc(var(--ei-u) * 30); margin: 0; accent-color: #e9d3a6; }
-.ei-notice { margin: calc(var(--ei-u) * 22) 0 0; color: #fff; font-size: calc(var(--ei-u) * 20); line-height: 1.55; }
+.ei-notice { margin: calc(var(--ei-u) * 18) 0 0; color: #fff; font-size: calc(var(--ei-u) * 20); line-height: 1.55; }
 .ei-submit {
   display: block; width: calc(100% - var(--ei-u) * 24); min-height: calc(var(--ei-u) * 68);
-  margin: calc(var(--ei-u) * 24) auto 0; border: 0; border-radius: calc(var(--ei-u) * 8);
+  margin: calc(var(--ei-u) * 20) auto 0; border: 0; border-radius: calc(var(--ei-u) * 8);
   background: #e9d3a6; color: #f05a23;
   font: 700 calc(var(--ei-u) * 28)/1 "PingFang SC", sans-serif;
   cursor: pointer;

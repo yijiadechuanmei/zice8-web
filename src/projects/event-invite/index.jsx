@@ -267,21 +267,23 @@ function Invitation({ activityKey, config, inviteeName }) {
         <Image src={asset('panel_event_schedule')} className="ei-schedule" alt="活动安排：签到、掼蛋争霸赛、晚宴" />
       </section>}
       {page === 3 && <section className="ei-scene" aria-label="提交参会信息">
-        <Image src={formFrame} className="ei-form-frame" />
-        <form className="ei-registration" onSubmit={submit} noValidate>
-          <div className="ei-fields">
-            {[
-              ['name', '姓名', '请输入姓名', 'text'],
-              ['phone', '手机', '请输入手机号码', 'tel'],
-              ['company', '公司', '请输入公司', 'text'],
-              ['position', '职位', '请输入职位', 'text'],
-            ].map(([name, label, placeholder, type]) => <label key={name} className="ei-field"><span>{label}</span><input name={name} type={type} value={form[name]} onChange={update} placeholder={placeholder} maxLength={name === 'phone' ? 11 : 100} autoComplete={name === 'name' ? 'name' : name === 'phone' ? 'tel' : 'off'} /></label>)}
-          </div>
-          <fieldset className="ei-events"><legend>请选择参加的活动（可多选）：</legend>{EVENT_OPTIONS.map((option) => <label key={option.value}><input type="checkbox" checked={form.events.includes(option.value)} onChange={() => toggleEvent(option.value)} />{option.label}</label>)}</fieldset>
-          <p className="ei-notice">特别提醒：<br />1. 请参与掼蛋比赛的嘉宾于11:00-11:45完成现场签到。<br />2. 掼蛋比赛12:00正式开始，12:30后禁止入场。<br />3. 掼蛋比赛不接受现场报名。<br />4. 本活动最终解释权归主办方所有。</p>
-          {error && <p className="ei-form-error" role="alert">{error}</p>}
-          <button className="ei-submit" type="submit" disabled={busy}>{busy ? '提交中…' : '提交'}</button>
-        </form>
+        <div className="ei-form-panel">
+          <Image src={formFrame} className="ei-form-frame" />
+          <form className="ei-registration" onSubmit={submit} noValidate>
+            <div className="ei-fields">
+              {[
+                ['name', '姓名', '请输入姓名', 'text'],
+                ['phone', '手机', '请输入手机号码', 'tel'],
+                ['company', '公司', '请输入公司', 'text'],
+                ['position', '职位', '请输入职位', 'text'],
+              ].map(([name, label, placeholder, type]) => <label key={name} className="ei-field"><span>{label}</span><input name={name} type={type} value={form[name]} onChange={update} placeholder={placeholder} maxLength={name === 'phone' ? 11 : 100} autoComplete={name === 'name' ? 'name' : name === 'phone' ? 'tel' : 'off'} /></label>)}
+            </div>
+            <fieldset className="ei-events"><legend>请选择参加的活动（可多选）：</legend>{EVENT_OPTIONS.map((option) => <label key={option.value}><input type="checkbox" checked={form.events.includes(option.value)} onChange={() => toggleEvent(option.value)} />{option.label}</label>)}</fieldset>
+            <p className="ei-notice">特别提醒：<br />1. 请参与掼蛋比赛的嘉宾于11:00-11:45完成现场签到。<br />2. 掼蛋比赛12:00正式开始，12:30后禁止入场。<br />3. 掼蛋比赛不接受现场报名。<br />4. 本活动最终解释权归主办方所有。</p>
+            {error && <p className="ei-form-error" role="alert">{error}</p>}
+            <button className="ei-submit" type="submit" disabled={busy}>{busy ? '提交中…' : '提交'}</button>
+          </form>
+        </div>
       </section>}
       {page === 4 && <section className="ei-scene" aria-label="报名结果">
         <Image src={asset('status_registration_success')} className="ei-success" alt="感谢您的注册，我们已为您预留坐席" />
