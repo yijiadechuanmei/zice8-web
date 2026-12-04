@@ -5,6 +5,7 @@ import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
 import { getQueryParam, sanitizeUrlForWechat } from '../../shared/utils/url'
 import { getSubmission, submitRegistration } from './api'
+import formFrame from './assets/form-frame.webp'
 import './style.css'
 
 const TYPE = 'event_invite'
@@ -52,7 +53,19 @@ export default function EventInviteProject({ routeParams }) {
   const activityKey = routeParams?.activityKey || KEY
   const [config, setConfig] = useState(null)
   const [configError, setConfigError] = useState('')
+  const [isSetup] = useState(() => !cleanName(getQueryParam('name')))
   const [inviteeName, setInviteeName] = useState(() => cleanName(getQueryParam('name')))
+  const shareConfig = useMemo(() => {
+    if (!config) return null
+    if (!inviteeName) return config
+    return {
+      ...config,
+      shareTitle: `${inviteeName}，诚邀您参加2027新春联谊晚会`,
+      shareLink: makeInviteUrl(inviteeName),
+      shareImage: config.shareImage || `${config.mobileConfig?.assetsBaseUrl || FALLBACK_ASSETS}/scene_title_divider.png`,
+    }
+  }, [config, inviteeName])
+  useWechatShare(activityKey, shareConfig)
 
   useEffect(() => {
     let active = true
@@ -64,14 +77,17 @@ export default function EventInviteProject({ routeParams }) {
 
   if (configError) return <div className="ei-load-error" role="alert">{configError}</div>
   if (!config) return <div className="ei-load-error">活动加载中…</div>
-  if (!inviteeName) return <NameSetup assetsBase={config.mobileConfig?.assetsBaseUrl || FALLBACK_ASSETS} onSetName={setInviteeName} />
+  if (isSetup) return <NameSetup assetsBase={config.mobileConfig?.assetsBaseUrl || FALLBACK_ASSETS} onSetName={setInviteeName} />
   return <Invitation activityKey={activityKey} config={config} inviteeName={inviteeName} />
 }
 
 function NameSetup({ assetsBase, onSetName }) {
   const [name, setName] = useState('')
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const toastTimer = useRef(null)
   const asset = (filename) => `${assetsBase}/${filename}.png`
+  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
   function createLink(event) {
     event.preventDefault()
@@ -79,19 +95,26 @@ function NameSetup({ assetsBase, onSetName }) {
     if (!value) { setError('请先填写受邀人姓名'); return }
     window.history.replaceState(window.history.state, '', makeInviteUrl(value))
     onSetName(value)
+    setSuccess('设置成功')
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setSuccess(''), 2200)
+    document.activeElement?.blur?.()
   }
 
   return <main className="ei-shell ei-setup-shell">
     <div className="ei-stage">
+      <div className="ei-artwork">
       <Image src={asset('scene_title_divider')} className="ei-background" />
-      <InvitationCopy />
+      <InvitationCopy name={cleanName(name)} />
       <form className="ei-setup-form" onSubmit={createLink}>
         <label className="ei-visually-hidden" htmlFor="ei-invitee-name">受邀人姓名</label>
-        <input id="ei-invitee-name" value={name} onChange={(event) => { setName(event.target.value); setError('') }} maxLength={100} autoComplete="name" enterKeyHint="done" placeholder="请输入姓名" />
+        <input id="ei-invitee-name" value={name} onChange={(event) => { setName(event.target.value); setError(''); setSuccess('') }} maxLength={100} autoComplete="name" enterKeyHint="done" placeholder="请输入姓名" />
         <button type="submit">设置</button>
         {error && <p className="ei-setup-error" role="alert">{error}</p>}
       </form>
+      </div>
     </div>
+    {success && <div className="ei-toast" role="status">{success}</div>}
   </main>
 }
 
@@ -104,17 +127,10 @@ function Invitation({ activityKey, config, inviteeName }) {
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({ ...initialForm, name: inviteeName })
   const touchStart = useRef(null)
+  const lastWheelAt = useRef(0)
   const { authReady, blockedMessage, reauth } = useWechatAuth(activityKey, page >= 2 ? config : null)
   const assetsBase = config.mobileConfig?.assetsBaseUrl || FALLBACK_ASSETS
   const asset = useCallback((filename) => `${assetsBase}/${filename}.png`, [assetsBase])
-  const shareConfig = useMemo(() => ({
-    ...config,
-    shareTitle: `${inviteeName}，诚邀您参加2027新春联谊晚会`,
-    shareLink: makeInviteUrl(inviteeName),
-    shareImage: config.shareImage || asset('scene_title_divider'),
-  }), [config, inviteeName, asset])
-  useWechatShare(activityKey, shareConfig)
-
   useEffect(() => {
     if (!authReady) return
     let active = true
@@ -147,6 +163,13 @@ function Invitation({ activityKey, config, inviteeName }) {
     touchStart.current = null
     if (Math.abs(dy) < 48 || dx > Math.abs(dy)) return
     if (dy > 0) next()
+    else if (page === 4 || page === 3) setPage(2)
+    else if (page > 1) setPage(page - 1)
+  }
+  function onWheel(event) {
+    if (event.target.closest('form') || Math.abs(event.deltaY) < 30 || Date.now() - lastWheelAt.current < 700) return
+    lastWheelAt.current = Date.now()
+    if (event.deltaY > 0) next()
     else if (page === 4 || page === 3) setPage(2)
     else if (page > 1) setPage(page - 1)
   }
@@ -187,9 +210,10 @@ function Invitation({ activityKey, config, inviteeName }) {
     } finally { setBusy(false) }
   }
 
-  return <main className="ei-shell" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+  return <main className="ei-shell" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onWheel={onWheel}>
     <div className="ei-stage">
-      <Image src={asset(page === 1 || page === 4 ? 'scene_title_lower' : 'scene_title_upper')} className="ei-background" />
+      <div className="ei-artwork">
+      <Image src={asset(page === 4 ? 'scene_title_lower' : 'scene_title_upper')} className="ei-background" />
       {page === 1 && <section className="ei-scene" aria-label="邀请函正文">
         <Image src={asset('panel_invitation_letter')} className="ei-letter" alt="邀请函" />
         <strong className="ei-letter-name">{inviteeName}</strong>
@@ -199,6 +223,7 @@ function Invitation({ activityKey, config, inviteeName }) {
         <Image src={asset('panel_event_schedule')} className="ei-schedule" alt="活动安排：签到、掼蛋争霸赛、晚宴" />
       </section>}
       {page === 3 && <section className="ei-scene" aria-label="提交参会信息">
+        <Image src={formFrame} className="ei-form-frame" />
         <form className="ei-registration" onSubmit={submit}>
           <div className="ei-fields">
             {[
@@ -218,6 +243,7 @@ function Invitation({ activityKey, config, inviteeName }) {
       {page === 4 && <section className="ei-scene" aria-label="报名结果">
         <Image src={asset('status_registration_success')} className="ei-success" alt="感谢您的注册，我们已为您预留坐席" />
       </section>}
+      </div>
     </div>
     {page !== 3 && error && <div className="ei-toast" role="alert">{error}</div>}
     {blockedMessage && !previewPage && <div className="ei-blocked" role="alert">{blockedMessage}</div>}
