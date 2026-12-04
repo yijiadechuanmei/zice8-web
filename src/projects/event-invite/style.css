@@ -77,6 +77,8 @@
 }
 .ei-submit:disabled { opacity: .65; }
 .ei-form-error { margin: calc(var(--ei-u) * 10) 0 0; color: #fff; font-size: calc(var(--ei-u) * 21); line-height: 1.4; }
+.ei-form-toast-mask { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(0, 0, 0, .08); touch-action: none; }
+.ei-form-toast { max-width: min(80vw, 340px); padding: 14px 22px; border-radius: 12px; background: rgba(72, 9, 5, .94); color: #fff; font-size: 15px; line-height: 1.5; text-align: center; box-shadow: 0 8px 24px rgba(39, 0, 0, .18); }
 .ei-invite-copy { position: absolute; inset: 0; pointer-events: none; color: #fff; font-weight: 400; }
 .ei-invite-salutation {
   position: absolute; left: calc(var(--ei-u) * 75); top: calc(var(--ei-u) * 733);

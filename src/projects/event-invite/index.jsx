@@ -122,18 +122,23 @@ function Invitation({ activityKey, config, inviteeName }) {
   const [submission, setSubmission] = useState(null)
   const [submissionLoaded, setSubmissionLoaded] = useState(false)
   const [error, setError] = useState('')
+  const [formToast, setFormToast] = useState('')
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({ ...initialForm, name: inviteeName })
   const touchStart = useRef(null)
   const lastWheelAt = useRef(0)
   const turnTimer = useRef(null)
+  const toastTimer = useRef(null)
   const turnLocked = useRef(false)
   const [turnPhase, setTurnPhase] = useState('')
   const [turnDirection, setTurnDirection] = useState('up')
   const { authReady, blockedMessage, reauth } = useWechatAuth(activityKey, page >= 2 ? config : null)
   const assetsBase = config.mobileConfig?.assetsBaseUrl || FALLBACK_ASSETS
   const asset = useCallback((filename) => `${assetsBase}/${filename}.png`, [assetsBase])
-  useEffect(() => () => window.clearTimeout(turnTimer.current), [])
+  useEffect(() => () => {
+    window.clearTimeout(turnTimer.current)
+    window.clearTimeout(toastTimer.current)
+  }, [])
   useEffect(() => {
     if (!authReady) return
     let active = true
@@ -180,10 +185,12 @@ function Invitation({ activityKey, config, inviteeName }) {
   }
 
   function onTouchStart(event) {
+    if (formToast) { touchStart.current = null; return }
     if (event.target.closest('form')) return
     touchStart.current = { y: event.touches[0].clientY, x: event.touches[0].clientX }
   }
   function onTouchEnd(event) {
+    if (formToast) { touchStart.current = null; return }
     if (!touchStart.current) return
     const dy = touchStart.current.y - event.changedTouches[0].clientY
     const dx = Math.abs(touchStart.current.x - event.changedTouches[0].clientX)
@@ -193,6 +200,7 @@ function Invitation({ activityKey, config, inviteeName }) {
     else previous()
   }
   function onWheel(event) {
+    if (formToast) return
     if (event.target.closest('form') || Math.abs(event.deltaY) < 30 || Date.now() - lastWheelAt.current < 700) return
     lastWheelAt.current = Date.now()
     if (event.deltaY > 0) next()
@@ -208,12 +216,25 @@ function Invitation({ activityKey, config, inviteeName }) {
     setForm((current) => ({ ...current, events: current.events.includes(value) ? current.events.filter((item) => item !== value) : [...current.events, value] }))
     setError('')
   }
+  function showFormToast(message) {
+    window.clearTimeout(toastTimer.current)
+    setFormToast(message)
+    toastTimer.current = window.setTimeout(() => setFormToast(''), 1500)
+  }
   async function submit(event) {
     event.preventDefault()
-    if (busy) return
-    const payload = { ...form, name: cleanName(form.name), company: form.company.trim(), position: form.position.trim(), email: form.email.trim() || undefined }
-    if (!payload.name || !/^1\d{10}$/.test(payload.phone) || !payload.company || !payload.position || payload.events.length === 0) {
-      setError('请填写姓名、11位手机号、公司、职位，并至少选择一项活动')
+    if (busy || formToast) return
+    setError('')
+    const payload = { ...form, name: cleanName(form.name), phone: form.phone.trim(), company: form.company.trim(), position: form.position.trim(), email: form.email.trim() || undefined }
+    const validationError = !payload.name ? '请填写姓名'
+      : !payload.phone ? '请填写手机号'
+        : !/^1\d{10}$/.test(payload.phone) ? '手机号格式错误，请填写11位手机号'
+          : !payload.company ? '请填写公司名称'
+            : !payload.position ? '请填写职位'
+              : payload.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email) ? '邮箱格式错误，请填写正确的邮箱地址'
+                : payload.events.length === 0 ? '请至少选择一项参加活动' : ''
+    if (validationError) {
+      showFormToast(validationError)
       return
     }
     setBusy(true)
@@ -231,7 +252,7 @@ function Invitation({ activityKey, config, inviteeName }) {
         try { sessionStorage.setItem(`event-invite-resume:${activityKey}:${inviteeName}`, '3') } catch { /* Storage may be unavailable. */ }
         reauth('event-invite-submit')
       }
-      setError(err.message || '提交失败，请稍后重试')
+      showFormToast(err.message || '提交失败，请稍后重试')
     } finally { setBusy(false) }
   }
 
@@ -248,7 +269,7 @@ function Invitation({ activityKey, config, inviteeName }) {
       </section>}
       {page === 3 && <section className="ei-scene" aria-label="提交参会信息">
         <Image src={formFrame} className="ei-form-frame" />
-        <form className="ei-registration" onSubmit={submit}>
+        <form className="ei-registration" onSubmit={submit} noValidate>
           <div className="ei-fields">
             {[
               ['name', '姓名', '请输入姓名', 'text'],
@@ -269,6 +290,7 @@ function Invitation({ activityKey, config, inviteeName }) {
       </section>}
     </div>
     {page !== 3 && error && <div className="ei-toast" role="alert">{error}</div>}
+    {formToast && <div className="ei-form-toast-mask"><div className="ei-form-toast" role="alert">{formToast}</div></div>}
     {blockedMessage && !previewPage && <div className="ei-blocked" role="alert">{blockedMessage}</div>}
   </main>
 }
