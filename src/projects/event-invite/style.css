@@ -12,7 +12,6 @@
   background: #9d0803;
   color: #fff;
   font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
-  perspective: 1200px;
 }
 .ei-shell *, .ei-shell *::before, .ei-shell *::after { box-sizing: border-box; }
 .ei-stage {
@@ -20,7 +19,6 @@
   flex: none;
   width: min(100vw, 560px);
   height: calc(var(--ei-u) * 1625);
-  backface-visibility: hidden;
 }
 .ei-turn-out-up, .ei-turn-in-up, .ei-turn-out-down, .ei-turn-in-down { pointer-events: none; }
 .ei-image { display: block; max-width: none; pointer-events: none; user-select: none; }
@@ -119,12 +117,12 @@
 .ei-blocked { top: 50%; transform: translate(-50%, -50%); }
 .ei-load-error { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: #9d0803; color: #fff; text-align: center; }
 @media (prefers-reduced-motion: no-preference) {
-  .ei-turn-out-up { transform-origin: 50% 0; animation: ei-turn-out-up .3s ease-in both; }
-  .ei-turn-in-up { transform-origin: 50% 100%; animation: ei-turn-in-up .38s cubic-bezier(.2, .8, .2, 1) both; }
-  .ei-turn-out-down { transform-origin: 50% 100%; animation: ei-turn-out-down .3s ease-in both; }
-  .ei-turn-in-down { transform-origin: 50% 0; animation: ei-turn-in-down .38s cubic-bezier(.2, .8, .2, 1) both; }
-  @keyframes ei-turn-out-up { to { transform: rotateX(-72deg) translateY(-20px); opacity: .18; } }
-  @keyframes ei-turn-in-up { from { transform: rotateX(72deg) translateY(20px); opacity: .18; } }
-  @keyframes ei-turn-out-down { to { transform: rotateX(72deg) translateY(20px); opacity: .18; } }
-  @keyframes ei-turn-in-down { from { transform: rotateX(-72deg) translateY(-20px); opacity: .18; } }
+  .ei-turn-out-up { animation: ei-turn-out-up .22s ease-in both; }
+  .ei-turn-in-up { animation: ei-turn-in-up .28s ease-out both; }
+  .ei-turn-out-down { animation: ei-turn-out-down .22s ease-in both; }
+  .ei-turn-in-down { animation: ei-turn-in-down .28s ease-out both; }
+  @keyframes ei-turn-out-up { to { transform: translateY(-40px); opacity: 0; } }
+  @keyframes ei-turn-in-up { from { transform: translateY(40px); opacity: 0; } }
+  @keyframes ei-turn-out-down { to { transform: translateY(40px); opacity: 0; } }
+  @keyframes ei-turn-in-down { from { transform: translateY(-40px); opacity: 0; } }
 }

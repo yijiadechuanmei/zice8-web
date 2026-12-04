@@ -158,8 +158,8 @@ function Invitation({ activityKey, config, inviteeName }) {
       turnTimer.current = window.setTimeout(() => {
         setTurnPhase('')
         turnLocked.current = false
-      }, 380)
-    }, 300)
+      }, 280)
+    }, 220)
   }, [page])
 
   const next = useCallback(() => {
