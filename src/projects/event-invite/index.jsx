@@ -12,8 +12,8 @@ const TYPE = 'event_invite'
 const KEY = 'naap27'
 const FALLBACK_ASSETS = `https://assets.zice8.com/${TYPE}/${KEY}`
 const EVENT_OPTIONS = [
-  { value: 'card_game', label: '13:00–17:00 掼蛋争霸赛' },
-  { value: 'dinner', label: '18:00–22:00 贺岁联欢宴' },
+  { value: 'card_game', label: '12:00-17:00 “宏兴杯”掼蛋争霸赛' },
+  { value: 'dinner', label: '18:00-22:00 贺岁联欢宴' },
 ]
 const initialForm = { name: '', phone: '', company: '', position: '', email: '', events: [] }
 
@@ -126,9 +126,14 @@ function Invitation({ activityKey, config, inviteeName }) {
   const [form, setForm] = useState({ ...initialForm, name: inviteeName })
   const touchStart = useRef(null)
   const lastWheelAt = useRef(0)
+  const turnTimer = useRef(null)
+  const turnLocked = useRef(false)
+  const [turnPhase, setTurnPhase] = useState('')
+  const [turnDirection, setTurnDirection] = useState('up')
   const { authReady, blockedMessage, reauth } = useWechatAuth(activityKey, page >= 2 ? config : null)
   const assetsBase = config.mobileConfig?.assetsBaseUrl || FALLBACK_ASSETS
   const asset = useCallback((filename) => `${assetsBase}/${filename}.png`, [assetsBase])
+  useEffect(() => () => window.clearTimeout(turnTimer.current), [])
   useEffect(() => {
     if (!authReady) return
     let active = true
@@ -138,17 +143,41 @@ function Invitation({ activityKey, config, inviteeName }) {
     return () => { active = false }
   }, [activityKey, authReady, reauth])
 
+  const turnTo = useCallback((target, direction) => {
+    if (target === page || turnLocked.current) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setPage(target)
+      return
+    }
+    turnLocked.current = true
+    setTurnDirection(direction)
+    setTurnPhase('out')
+    turnTimer.current = window.setTimeout(() => {
+      setPage(target)
+      setTurnPhase('in')
+      turnTimer.current = window.setTimeout(() => {
+        setTurnPhase('')
+        turnLocked.current = false
+      }, 380)
+    }, 300)
+  }, [page])
+
   const next = useCallback(() => {
     if (page === 1) {
       try { sessionStorage.setItem(`event-invite-resume:${activityKey}:${inviteeName}`, '2') } catch { /* Storage may be unavailable. */ }
-      setPage(2)
+      turnTo(2, 'up')
       return
     }
     if (page === 2) {
       if (!submissionLoaded) { setError('报名状态正在加载，请稍后重试'); return }
-      setPage(submission ? 4 : 3)
+      turnTo(submission ? 4 : 3, 'up')
     }
-  }, [activityKey, inviteeName, page, submission, submissionLoaded])
+  }, [activityKey, inviteeName, page, submission, submissionLoaded, turnTo])
+
+  function previous() {
+    if (page === 4 || page === 3) turnTo(2, 'down')
+    else if (page > 1) turnTo(page - 1, 'down')
+  }
 
   function onTouchStart(event) {
     if (event.target.closest('form')) return
@@ -161,15 +190,13 @@ function Invitation({ activityKey, config, inviteeName }) {
     touchStart.current = null
     if (Math.abs(dy) < 48 || dx > Math.abs(dy)) return
     if (dy > 0) next()
-    else if (page === 4 || page === 3) setPage(2)
-    else if (page > 1) setPage(page - 1)
+    else previous()
   }
   function onWheel(event) {
     if (event.target.closest('form') || Math.abs(event.deltaY) < 30 || Date.now() - lastWheelAt.current < 700) return
     lastWheelAt.current = Date.now()
     if (event.deltaY > 0) next()
-    else if (page === 4 || page === 3) setPage(2)
-    else if (page > 1) setPage(page - 1)
+    else previous()
   }
 
   function update(event) {
@@ -193,12 +220,12 @@ function Invitation({ activityKey, config, inviteeName }) {
     try {
       await submitRegistration(activityKey, payload)
       setSubmission(payload)
-      setPage(4)
+      turnTo(4, 'up')
       setError('')
     } catch (err) {
       if (err.status === 409) {
         const data = await getSubmission(activityKey).catch(() => null)
-        if (data?.hasSubmitted) { setSubmission(data.submission); setPage(4); setError(''); return }
+        if (data?.hasSubmitted) { setSubmission(data.submission); turnTo(4, 'up'); setError(''); return }
       }
       if (err.status === 401) {
         try { sessionStorage.setItem(`event-invite-resume:${activityKey}:${inviteeName}`, '3') } catch { /* Storage may be unavailable. */ }
@@ -209,7 +236,7 @@ function Invitation({ activityKey, config, inviteeName }) {
   }
 
   return <main className="ei-shell" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onWheel={onWheel}>
-    <div className="ei-stage">
+    <div className={`ei-stage${turnPhase ? ` ei-turn-${turnPhase}-${turnDirection}` : ''}`}>
       <Image src={asset(page === 4 ? 'scene_title_lower' : 'scene_title_upper')} className="ei-background" />
       {page === 1 && <section className="ei-scene" aria-label="邀请函正文">
         <Image src={asset('panel_invitation_letter')} className="ei-letter" alt="邀请函" />

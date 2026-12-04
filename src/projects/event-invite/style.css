@@ -12,6 +12,7 @@
   background: #9d0803;
   color: #fff;
   font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  perspective: 1200px;
 }
 .ei-shell *, .ei-shell *::before, .ei-shell *::after { box-sizing: border-box; }
 .ei-stage {
@@ -19,7 +20,9 @@
   flex: none;
   width: min(100vw, 560px);
   height: calc(var(--ei-u) * 1625);
+  backface-visibility: hidden;
 }
+.ei-turn-out-up, .ei-turn-in-up, .ei-turn-out-down, .ei-turn-in-down { pointer-events: none; }
 .ei-image { display: block; max-width: none; pointer-events: none; user-select: none; }
 .ei-background { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ei-scene { position: absolute; inset: 0; }
@@ -115,4 +118,13 @@
 .ei-toast { bottom: max(82px, calc(env(safe-area-inset-bottom) + 78px)); }
 .ei-blocked { top: 50%; transform: translate(-50%, -50%); }
 .ei-load-error { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: #9d0803; color: #fff; text-align: center; }
-@media (prefers-reduced-motion: no-preference) { .ei-scene { animation: ei-fade .42s ease both; } @keyframes ei-fade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } } }
+@media (prefers-reduced-motion: no-preference) {
+  .ei-turn-out-up { transform-origin: 50% 0; animation: ei-turn-out-up .3s ease-in both; }
+  .ei-turn-in-up { transform-origin: 50% 100%; animation: ei-turn-in-up .38s cubic-bezier(.2, .8, .2, 1) both; }
+  .ei-turn-out-down { transform-origin: 50% 100%; animation: ei-turn-out-down .3s ease-in both; }
+  .ei-turn-in-down { transform-origin: 50% 0; animation: ei-turn-in-down .38s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes ei-turn-out-up { to { transform: rotateX(-72deg) translateY(-20px); opacity: .18; } }
+  @keyframes ei-turn-in-up { from { transform: rotateX(72deg) translateY(20px); opacity: .18; } }
+  @keyframes ei-turn-out-down { to { transform: rotateX(72deg) translateY(20px); opacity: .18; } }
+  @keyframes ei-turn-in-down { from { transform: rotateX(-72deg) translateY(-20px); opacity: .18; } }
+}
