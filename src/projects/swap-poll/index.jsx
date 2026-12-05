@@ -15,6 +15,7 @@ const statusText = {
 export default function SwapPoll({ routeParams }) {
   const key = routeParams.activityKey
   const path = '/swap-poll/' + encodeURIComponent(key)
+  const assetBase = 'https://assets.zice8.com/swap_poll/' + encodeURIComponent(key)
   const [config, setConfig] = useState(null)
   const [data, setData] = useState(null)
   const [index, setIndex] = useState(-1)
@@ -115,9 +116,7 @@ export default function SwapPoll({ routeParams }) {
     <main className={'sp-shell sp-' + screen + '-screen'}>
       <div className="sp-inner">
         <header className="sp-head">
-          <span className="sp-brand">
-            <i className="sp-mark" aria-hidden="true" /> 小正快跑
-          </span>
+          <img className="sp-logo" src={assetBase + '/logo.png'} alt="小正快跑" />
           <span className="sp-location">四川 / 广安</span>
         </header>
         {record ? (
@@ -160,6 +159,13 @@ export default function SwapPoll({ routeParams }) {
                 alt="长按识别广安车主群二维码"
               />
             )}
+            <div className="sp-mini-program">
+              <div>
+                <strong>小正快跑小程序</strong>
+                <span>长按识别，了解换电服务</span>
+              </div>
+              <img src={assetBase + '/qr.jpg'} alt="小正快跑小程序码" />
+            </div>
             {record.code && (
               <div className="sp-contacts">
                 联系活动客服
@@ -184,11 +190,7 @@ export default function SwapPoll({ routeParams }) {
             </section>
             <figure className="sp-art">
               <img
-                src={
-                  'https://assets.zice8.com/swap_poll/' +
-                  encodeURIComponent(key) +
-                  '/product.png'
-                }
+                src={assetBase + '/product.png'}
                 alt="小正快跑换电柜、电池与电动车"
               />
             </figure>
