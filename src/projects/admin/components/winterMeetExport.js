@@ -31,6 +31,7 @@ export async function buildWinterMeetWorkbook(rows) {
   sheet.columns = [
     { header: '作品', key: 'photo', width: 19 },
     { header: '姓名', key: 'name', width: 16 },
+    { header: '手机号', key: 'phone', width: 18 },
     { header: '性别', key: 'gender', width: 10 },
     { header: '单位', key: 'company', width: 28 },
     { header: '兴趣爱好', key: 'interests', width: 36 },
@@ -43,6 +44,7 @@ export async function buildWinterMeetWorkbook(rows) {
   for (const [index, item] of rows.entries()) {
     const row = sheet.addRow({
       name: item.name || '',
+      phone: item.phone || '',
       gender: item.gender || '',
       company: item.company || '',
       interests: item.interests || '',

@@ -70,6 +70,7 @@ export default function WinterMeetAdmin({ activity }) {
   const columns = [
     { title: '作品', dataIndex: 'photoUrl', width: 110, render: (url, row) => <Image src={url} alt={`${row.name}的生活照`} width={88} height={68} style={{ objectFit: 'cover', borderRadius: 8 }} /> },
     { title: '姓名', dataIndex: 'name', width: 110 },
+    { title: '手机号', dataIndex: 'phone', width: 145, render: (value) => value || '—' },
     { title: '性别', dataIndex: 'gender', width: 75, render: (value) => value || '—' },
     { title: '单位', dataIndex: 'company', width: 180, ellipsis: true },
     { title: '兴趣爱好', dataIndex: 'interests', width: 210, ellipsis: true },
@@ -80,7 +81,7 @@ export default function WinterMeetAdmin({ activity }) {
   return <Card className="admin-card">
     <div className="admin-page-head"><div><Title level={4}>上传作品</Title><Text type="secondary">查看用户提交的生活照和展示信息；照片可点击放大。</Text></div></div>
     <AdminTableBlock error={error} toolbar={<div className="admin-data-toolbar">
-      <Input.Search allowClear placeholder="搜索姓名、单位或兴趣爱好" value={keywordInput} onChange={(event) => { setKeywordInput(event.target.value); if (!event.target.value) { setKeyword(''); setPage(1) } }} onSearch={(value) => { setKeyword(value.trim()); setPage(1) }} style={{ width: 300, maxWidth: '100%' }} />
+      <Input.Search allowClear placeholder="搜索姓名、手机号、单位或兴趣爱好" value={keywordInput} onChange={(event) => { setKeywordInput(event.target.value); if (!event.target.value) { setKeyword(''); setPage(1) } }} onSearch={(value) => { setKeyword(value.trim()); setPage(1) }} style={{ width: 300, maxWidth: '100%' }} />
       <Space><Text type="secondary">共 {data.total} 条作品</Text><Button icon={<DownloadOutlined />} loading={exporting} onClick={exportExcel}>导出 Excel</Button><Button onClick={() => setRefresh((value) => value + 1)}>刷新</Button></Space>
     </div>} tableProps={{
       rowKey: 'id', columns, dataSource: data.list, loading,
