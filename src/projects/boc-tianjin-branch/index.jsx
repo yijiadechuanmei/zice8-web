@@ -13,7 +13,7 @@ function getAssetMotion(index, width, height) {
   return index % 2 === 0 ? 'panel-left' : 'panel-right'
 }
 
-const HOME_TOP_HEIGHT = 1126
+const HOME_TOP_HEIGHT = 509
 const INSERT_IMAGE_TOP = 4687
 const INSERT_IMAGE_HEIGHT = 650
 const INSERT_IMAGE_GAP = 34
@@ -107,18 +107,19 @@ const secondPage = [
   [473, 10056, 207, 242, 'b8771f82b189db1559d818b1c52fae08_91387_207_242.png'],
 ]
 
-function useCanvasWidth() {
-  const [width, setWidth] = useState(() => Math.min(window.innerWidth, 750))
+function useCanvasWidth(fullViewportWidth = false) {
+  const [width, setWidth] = useState(() => fullViewportWidth ? window.innerWidth : Math.min(window.innerWidth, 750))
   useEffect(() => {
-    const update = () => setWidth(Math.min(window.innerWidth, 750))
+    const update = () => setWidth(fullViewportWidth ? window.innerWidth : Math.min(window.innerWidth, 750))
+    update()
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
-  }, [])
+  }, [fullViewportWidth])
   return width
 }
 
 function PageCanvas({ assets, height, pageRef, pageNo }) {
-  const width = useCanvasWidth()
+  const width = useCanvasWidth(pageNo === 1)
   const scale = width / 750
   const [cover, ...contentAssets] = assets
   useEffect(() => {
