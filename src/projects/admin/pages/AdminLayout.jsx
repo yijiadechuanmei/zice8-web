@@ -403,7 +403,7 @@ export default function AdminLayout({
       >
         <Text type="secondary">固定执行 /www/scripts/deploy-zice8-all.sh；日志每 2.5 秒更新。</Text>
         <div className="admin-deploy-status">
-          {deployError || (!deployment?.configured ? '服务器尚未配置脚本路径或 API 无法读取脚本' : !deployment.run ? '尚无部署记录' : deployment.run.running ? '部署中…' : deployment.run.exitCode === 0 ? '部署成功' : `部署失败（退出码 ${deployment.run.exitCode}）`)}
+          {deployError || (!deployment?.configured ? '服务器尚未配置脚本路径或 API 无法读取脚本' : !deployment.run ? '尚无部署记录' : deployment.run.running ? '部署中…' : deployment.run.interrupted ? '部署进程已中断，请检查日志后重新运行' : deployment.run.exitCode === 0 ? '部署成功' : `部署失败（退出码 ${deployment.run.exitCode}）`)}
         </div>
         <pre className="admin-deploy-log">{deployment?.run?.log || '等待输出…'}</pre>
       </Modal>
