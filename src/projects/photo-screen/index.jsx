@@ -4,6 +4,8 @@ import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { castPhoto, getScreen, uploadPhoto } from './api'
 import './styles.css'
 
+const PAGE_VERSION = 'v2026.12.10.1'
+
 function Mobile({ activityKey, config }) {
   const { authReady, blockedMessage, reauth } = useWechatAuth(activityKey, config, { blockSnapshotUser: true })
   const input = useRef(null)
@@ -51,7 +53,7 @@ function Mobile({ activityKey, config }) {
   }
 
   return <main className="ps-mobile">
-    <header><span className="ps-eyebrow">PHOTO SCREEN</span><h1>照片投屏demo</h1><p>把这一刻，分享至大屏</p></header>
+    <header><div className="ps-header-meta"><span className="ps-eyebrow">PHOTO SCREEN</span><span className="ps-version">{PAGE_VERSION}</span></div><h1>照片投屏demo</h1><p>把这一刻，分享至大屏</p></header>
     <div className="ps-preview">
       {photo ? <img src={photo.imageUrl} alt="已上传的照片" onError={() => setMessage('照片预览加载失败，请重新上传')} /> : <div className="ps-placeholder"><span aria-hidden="true">＋</span><p>你的照片将在这里显示</p></div>}
       {busy === 'upload' && <div className="ps-uploading">上传中 {progress}%</div>}
@@ -109,6 +111,7 @@ function Screen({ activityKey }) {
     return () => { stopped = true; clearTimeout(timer); controller?.abort() }
   }, [activityKey])
   return <main className="ps-screen">
+    <span className="ps-version ps-screen-version">{PAGE_VERSION}</span>
     {current ? <img key={current.revision} className="ps-screen-photo" src={current.imageUrl} alt="当前投屏照片" /> : <div className="ps-waiting"><span className="ps-eyebrow">PHOTO SCREEN</span><h1>等待照片投屏</h1><p>在手机端上传照片，然后点击「投屏」</p></div>}
     {error && <p className="ps-connection" role="status">{error}</p>}
   </main>
@@ -128,6 +131,6 @@ export default function PhotoScreen({ routeParams }) {
     return () => { active = false }
   }, [activityKey, screen])
   if (screen) return <Screen activityKey={activityKey} />
-  if (!config) return <main className="ps-mobile"><p role="status">{error || '加载中…'}</p></main>
+  if (!config) return <main className="ps-mobile"><div className="ps-header-meta"><span className="ps-eyebrow">PHOTO SCREEN</span><span className="ps-version">{PAGE_VERSION}</span></div><p role="status">{error || '加载中…'}</p></main>
   return <Mobile activityKey={activityKey} config={config} />
 }
