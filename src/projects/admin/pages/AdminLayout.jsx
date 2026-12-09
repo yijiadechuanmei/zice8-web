@@ -48,7 +48,7 @@ import PermissionPage from './PermissionPage'
 import QuizQuestionImportPage from './QuizQuestionImportPage'
 import QualityMonthAdminPage from './QualityMonthAdminPage'
 import NovoQualityMonthAdminPage from './NovoQualityMonthAdminPage'
-import { getDataSchema, getDeployment, refreshActivityCdn, startDeployment } from '../api'
+import { getActivityCdnRefreshProgress, getDataSchema, getDeployment, refreshActivityCdn, startDeployment } from '../api'
 
 const { Header, Sider, Content } = Layout
 const { Text, Title } = Typography
@@ -96,6 +96,38 @@ export default function AdminLayout({
   const [deployError, setDeployError] = useState('')
   const [deployLoading, setDeployLoading] = useState(false)
   const [cdnLoading, setCdnLoading] = useState(false)
+  const [cdnTask, setCdnTask] = useState(null)
+
+  useEffect(() => {
+    if (!cdnTask?.taskId) return undefined
+    let active = true
+    let timer
+    let failures = 0
+    const startedAt = Date.now()
+    const poll = async () => {
+      if (Date.now() - startedAt > 15 * 60 * 1000) {
+        setCdnTask((current) => current?.sequence === cdnTask.sequence ? { ...current, status: 'QueryError', error: '15 分钟内未获取到完成状态，请到阿里云控制台核查' } : current)
+        return
+      }
+      try {
+        const result = await getActivityCdnRefreshProgress(cdnTask.activityKey, cdnTask.taskId)
+        if (!active) return
+        failures = 0
+        setCdnTask((current) => current?.sequence === cdnTask.sequence ? { ...current, ...result, error: '' } : current)
+        if (['Complete', 'Failed', 'Timeout', 'Canceled'].includes(result.status)) return
+      } catch (error) {
+        if (!active) return
+        failures += 1
+        if (failures >= 3) {
+          setCdnTask((current) => current?.sequence === cdnTask.sequence ? { ...current, status: 'QueryError', error: error.message } : current)
+          return
+        }
+      }
+      timer = window.setTimeout(poll, 2500)
+    }
+    poll()
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [cdnTask?.activityKey, cdnTask?.taskId, cdnTask?.sequence])
 
   useEffect(() => {
     if (!deployOpen) return undefined
@@ -139,6 +171,7 @@ export default function AdminLayout({
       setCdnLoading(true)
       try {
         const result = await refreshActivityCdn(activity.activityKey)
+        setCdnTask((current) => ({ activityKey: activity.activityKey, taskId: result.taskId, status: 'Pending', percent: 0, error: '', sequence: (current?.sequence || 0) + 1 }))
         message.success(`刷新任务已提交：${result.taskId}`)
       } catch (error) {
         message.error(error.message)
@@ -334,6 +367,7 @@ export default function AdminLayout({
                       />
                     </Tooltip>
                     {adminUser.role === 'super_admin' ? (
+                      <>
                       <Tooltip title="刷新当前活动 CDN">
                         <Button
                           type="text"
@@ -343,6 +377,14 @@ export default function AdminLayout({
                           onClick={() => confirmCdnRefresh(selectedActivity)}
                         />
                       </Tooltip>
+                      {cdnTask?.activityKey === selectedActivity.activityKey ? (
+                        <Text className="admin-cdn-progress" title={cdnTask.error || cdnTask.description || ''}>
+                          {cdnTask.status === 'Complete' ? '刷新成功 100%' :
+                            ['Failed', 'Timeout', 'Canceled'].includes(cdnTask.status) ? `刷新失败 ${cdnTask.percent}%` :
+                              cdnTask.status === 'QueryError' ? '进度查询失败' : `刷新中 ${cdnTask.percent}%`}
+                        </Text>
+                      ) : null}
+                      </>
                     ) : null}
                   </div>
                 </div>

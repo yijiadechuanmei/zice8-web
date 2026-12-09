@@ -226,6 +226,12 @@
   flex: 0 0 auto;
 }
 
+.admin-activity-title-line .admin-cdn-progress {
+  flex: 0 0 auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .admin-activity-qr {
   display: grid;
   justify-items: center;

@@ -65,6 +65,10 @@ export function refreshActivityCdn(activityKey) {
   return adminRequest(`/admin/activities/${encodeURIComponent(activityKey)}/refresh-cdn`, { method: 'POST' })
 }
 
+export function getActivityCdnRefreshProgress(activityKey, taskId) {
+  return adminRequest(`/admin/activities/${encodeURIComponent(activityKey)}/refresh-cdn/tasks/${encodeURIComponent(taskId)}`)
+}
+
 export function getOverview(activityKey, params = {}) {
   const search = new URLSearchParams(params)
   const suffix = search.toString() ? `?${search.toString()}` : ''
