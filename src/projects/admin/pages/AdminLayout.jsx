@@ -26,6 +26,8 @@ import {
   LogoutOutlined,
   QrcodeOutlined,
   SearchOutlined,
+  CloudSyncOutlined,
+  CodeOutlined,
   SettingOutlined,
   TableOutlined,
   TeamOutlined,
@@ -46,7 +48,7 @@ import PermissionPage from './PermissionPage'
 import QuizQuestionImportPage from './QuizQuestionImportPage'
 import QualityMonthAdminPage from './QualityMonthAdminPage'
 import NovoQualityMonthAdminPage from './NovoQualityMonthAdminPage'
-import { getDataSchema } from '../api'
+import { getDataSchema, getDeployment, refreshActivityCdn, startDeployment } from '../api'
 
 const { Header, Sider, Content } = Layout
 const { Text, Title } = Typography
@@ -89,6 +91,63 @@ export default function AdminLayout({
   const [quizViewKeysByActivity, setQuizViewKeysByActivity] = useState({})
   const [phaseScopeByActivity, setPhaseScopeByActivity] = useState({})
   const [qrActivity, setQrActivity] = useState(null)
+  const [deployOpen, setDeployOpen] = useState(false)
+  const [deployment, setDeployment] = useState(null)
+  const [deployError, setDeployError] = useState('')
+  const [deployLoading, setDeployLoading] = useState(false)
+  const [cdnLoading, setCdnLoading] = useState(false)
+
+  useEffect(() => {
+    if (!deployOpen) return undefined
+    let alive = true
+    const refresh = () => getDeployment().then((result) => {
+      if (alive) { setDeployment(result); setDeployError('') }
+    }).catch((error) => {
+      if (alive) setDeployError(error.message)
+    })
+    refresh()
+    const timer = window.setInterval(refresh, 2500)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [deployOpen])
+
+  const confirmDeployment = () => Modal.confirm({
+    title: '运行全站部署脚本？',
+    content: '将执行宝塔服务器上的 deploy-zice8-all.sh。部署期间 Web 和 API 可能短暂不可用。',
+    okText: '确认运行',
+    cancelText: '取消',
+    onOk: async () => {
+      setDeployLoading(true)
+      try {
+        setDeployment(await startDeployment())
+        setDeployOpen(true)
+        message.success('部署任务已启动')
+      } catch (error) {
+        message.error(error.message)
+        throw error
+      } finally {
+        setDeployLoading(false)
+      }
+    },
+  })
+
+  const confirmCdnRefresh = (activity) => Modal.confirm({
+    title: '确认刷新当前活动 CDN？',
+    content: <div>将提交以下 URL 的文件刷新任务：<br /><Text copyable>{buildActivityUrl(activity)}</Text></div>,
+    okText: '确认刷新',
+    cancelText: '取消',
+    onOk: async () => {
+      setCdnLoading(true)
+      try {
+        const result = await refreshActivityCdn(activity.activityKey)
+        message.success(`刷新任务已提交：${result.taskId}`)
+      } catch (error) {
+        message.error(error.message)
+        throw error
+      } finally {
+        setCdnLoading(false)
+      }
+    },
+  })
 
   useEffect(() => {
     if (!selectedActivity || selectedActivity.type !== 'quiz') return
@@ -171,6 +230,9 @@ export default function AdminLayout({
           <span>活动数据控制台</span>
         </div>
         <Space size={12} className="admin-topbar-user">
+          {adminUser.role === 'super_admin' ? (
+            <Button icon={<CodeOutlined />} onClick={() => setDeployOpen(true)}>运行终端</Button>
+          ) : null}
           <Avatar icon={<UserOutlined />} />
           <div className="admin-user-meta">
             <Text strong>{adminUser.nickname || adminUser.username}</Text>
@@ -271,6 +333,17 @@ export default function AdminLayout({
                         onClick={() => setQrActivity(selectedActivity)}
                       />
                     </Tooltip>
+                    {adminUser.role === 'super_admin' ? (
+                      <Tooltip title="刷新当前活动 CDN">
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<CloudSyncOutlined />}
+                          loading={cdnLoading}
+                          onClick={() => confirmCdnRefresh(selectedActivity)}
+                        />
+                      </Tooltip>
+                    ) : null}
                   </div>
                 </div>
                 <div><Text type="secondary">Activity Key</Text><strong>{selectedActivity.activityKey}</strong></div>
@@ -321,6 +394,19 @@ export default function AdminLayout({
           {activeTab === 'paymentTest' && adminUser.role === 'super_admin' ? <PaymentTestPage /> : null}
         </Content>
       </Layout>
+      <Modal
+        title="部署终端"
+        open={deployOpen}
+        width={800}
+        onCancel={() => setDeployOpen(false)}
+        footer={<Button type="primary" icon={<CodeOutlined />} loading={deployLoading} disabled={!deployment?.configured || deployment?.run?.running} onClick={confirmDeployment}>运行部署脚本</Button>}
+      >
+        <Text type="secondary">固定执行 /www/scripts/deploy-zice8-all.sh；日志每 2.5 秒更新。</Text>
+        <div className="admin-deploy-status">
+          {deployError || (!deployment?.configured ? '服务器尚未配置脚本路径或 API 无法读取脚本' : !deployment.run ? '尚无部署记录' : deployment.run.running ? '部署中…' : deployment.run.exitCode === 0 ? '部署成功' : `部署失败（退出码 ${deployment.run.exitCode}）`)}
+        </div>
+        <pre className="admin-deploy-log">{deployment?.run?.log || '等待输出…'}</pre>
+      </Modal>
       <Modal
         title="活动二维码"
         open={Boolean(qrActivity)}

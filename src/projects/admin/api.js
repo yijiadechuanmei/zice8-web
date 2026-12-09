@@ -53,6 +53,18 @@ export function getActivities() {
   return adminRequest('/admin/activities')
 }
 
+export function getDeployment() {
+  return adminRequest('/admin/deployment')
+}
+
+export function startDeployment() {
+  return adminRequest('/admin/deployment', { method: 'POST' })
+}
+
+export function refreshActivityCdn(activityKey) {
+  return adminRequest(`/admin/activities/${encodeURIComponent(activityKey)}/refresh-cdn`, { method: 'POST' })
+}
+
 export function getOverview(activityKey, params = {}) {
   const search = new URLSearchParams(params)
   const suffix = search.toString() ? `?${search.toString()}` : ''

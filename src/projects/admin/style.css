@@ -73,6 +73,24 @@
   white-space: nowrap;
 }
 
+.admin-deploy-status {
+  margin: 14px 0 8px;
+  font-weight: 600;
+}
+
+.admin-deploy-log {
+  min-height: 240px;
+  max-height: 55vh;
+  overflow: auto;
+  padding: 14px;
+  border-radius: 8px;
+  background: #111827;
+  color: #e5e7eb;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .admin-body {
   min-height: calc(100vh - 60px);
 }
