@@ -123,16 +123,19 @@
 .sd-track, .sd-steps i { background: #f3dfc6; border-radius: 5px; }
 .sd-steps i { flex: 1; }
 .sd-track div, .sd-steps i.filled { border-radius: 5px; background: linear-gradient(90deg, #c51009, #f58626); }
-.sd-reader { min-height: 0; flex: 1; overflow: hidden; touch-action: pan-y; }
-.sd-reader article {
-  width: 100%; height: 100%; column-count: 1; column-fill: auto; column-gap: 24px;
+.sd-reader { position: relative; min-height: 0; flex: 1; overflow: hidden; touch-action: pan-y; }
+.sd-reader .sd-text {
+  display: flow-root; width: 100%;
   font-size: clamp(16px, calc(4.35 * var(--u)), 19px); line-height: 1.88;
   color: #40271d; text-align: justify; overflow-wrap: anywhere;
 }
+.sd-reader .sd-probe { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
 .sd-reader h2, .sd-result h1 { font: bold 1.26em/1.55 var(--song); color: var(--red); margin-bottom: .7em; text-align: center; }
 .sd-reader h2 { text-wrap: balance; font-size: 1.14em; }
 .sd-reader h3 { color: var(--red); font-weight: bold; margin-bottom: .4em; }
 .sd-reader p { margin-bottom: .68em; text-indent: 2em; }
+.sd-reader .sd-continued { text-indent: 0; }
+.sd-reader .sd-text > :last-child { margin-bottom: 0; }
 .sd-pages { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: #885126; margin: 8px 0; border-top: 1px solid #ebd3b4; }
 .sd-pages button { font-size: 15px; font-weight: 600; color: var(--red); }
 .sd-pages button:disabled { color: #bba58c; }
@@ -212,7 +215,6 @@
   .sd-steps { margin-bottom: 6px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sd-reader article { transition: transform .24s ease-out; }
   .sd-track div { transition: width .25s linear; }
   .sd-body { animation: sd-enter .18s ease-out; }
 }

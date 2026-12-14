@@ -82,34 +82,117 @@ function useStudyTime(path, data, onProgress, onError) {
   return { display: ready ? requiredMs : display, offline, flush }
 }
 
+function blockTag(text, index) {
+  if (!index || text === '新时代幼儿园教师职业行为十项准则') return 'h2'
+  if (text.length < 48 && /^[一二三四五六七八九十（0-9]/.test(text)) return 'h3'
+  return 'p'
+}
+
+// Measure a single page at a time, independent of CSS columns and scrollWidth.
+function paginate(article, probe, bottom) {
+  const pages = []
+  let blocks = []
+  let offset = 0
+  function finish() {
+    pages.push({ blocks, end: offset })
+    blocks = []
+    probe.textContent = ''
+  }
+
+  article.forEach((text, index) => {
+    const tag = blockTag(text, index)
+    const node = document.createElement(tag)
+    let rest = text
+    while (rest) {
+      const continued = rest !== text
+      node.className = continued ? 'sd-continued' : ''
+      node.textContent = rest
+      probe.appendChild(node)
+      if (node.getBoundingClientRect().bottom <= bottom) {
+        blocks.push({ tag, text: rest, continued })
+        offset += rest.length
+        break
+      }
+
+      // Keep headings together. For long paragraphs, find the largest prefix
+      // that fits, then carry every remaining character over to the next page.
+      const chars = Array.from(rest)
+      let low = 0
+      let high = tag === 'p' || !blocks.length ? chars.length - 1 : 0
+      while (low < high) {
+        const mid = Math.ceil((low + high) / 2)
+        node.textContent = chars.slice(0, mid).join('')
+        if (node.getBoundingClientRect().bottom <= bottom) low = mid
+        else high = mid - 1
+      }
+      while (low > 1 && /^[，。！？；：、）》”]/.test(chars[low])) low--
+      if (!low && !blocks.length) low = 1
+      if (low) {
+        const part = chars.slice(0, low).join('')
+        blocks.push({ tag, text: part, continued })
+        offset += part.length
+        rest = rest.slice(part.length)
+      }
+      finish()
+    }
+  })
+  if (blocks.length) finish()
+  return pages
+}
+
 function Reader({ article, day, debug }) {
-  const content = useRef(null)
+  const frame = useRef(null)
+  const probe = useRef(null)
   const start = useRef(null)
-  const key = (debug ? 'shide-test-page-' : 'shide-page-') + day
-  const [page, setPage] = useState(() => {
+  const key = (debug ? 'shide-test-offset-' : 'shide-offset-') + day
+  const [offset, setOffset] = useState(() => {
     try {
       return Number(sessionStorage.getItem(key)) || 0
     } catch {
       return 0
     }
   })
-  const [pages, setPages] = useState(1)
+  const [pages, setPages] = useState([])
+  const current = pages.findIndex((item) => item.end > offset)
+  const page = current < 0 ? 0 : current
   useLayoutEffect(() => {
-    const el = content.current
+    const el = frame.current
+    const sample = probe.current
+    let raf
+    let measured
     function measure() {
-      const count = Math.round((el.scrollWidth + 24) / (el.clientWidth + 24))
-      setPages(Math.max(1, count))
-      setPage((p) => Math.max(0, Math.min(count - 1, p)))
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const rect = el.getBoundingClientRect()
+        if (measured?.width === rect.width && measured.height === rect.height) return
+        if (!rect.width || rect.height < parseFloat(getComputedStyle(sample).lineHeight) + 1) return
+        measured = rect
+        setPages(paginate(article, sample, rect.bottom - 1))
+      })
     }
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [key])
+    function reflow() {
+      measured = null
+      measure()
+    }
+    measure()
+    const observer = window.ResizeObserver && new ResizeObserver(measure)
+    observer?.observe(el)
+    window.addEventListener('resize', measure)
+    document.fonts?.addEventListener?.('loadingdone', reflow)
+    return () => {
+      cancelAnimationFrame(raf)
+      observer?.disconnect()
+      window.removeEventListener('resize', measure)
+      document.fonts?.removeEventListener?.('loadingdone', reflow)
+    }
+  }, [article])
   function turn(by) {
-    const next = Math.max(0, Math.min(pages - 1, page + by))
-    setPage(next)
+    const next = page + by
+    if (!pages[next]) return
+    const position = next ? pages[next - 1].end : 0
+    setOffset(position)
     try {
-      sessionStorage.setItem(key, String(next))
+      sessionStorage.setItem(key, String(position))
     } catch {
       /* optional bookmark */
     }
@@ -118,6 +201,7 @@ function Reader({ article, day, debug }) {
     <>
       <div
         className="sd-reader"
+        ref={frame}
         onTouchStart={(e) => {
           start.current = e.touches[0].clientX
         }}
@@ -126,15 +210,13 @@ function Reader({ article, day, debug }) {
           if (Math.abs(dx) > 45) turn(dx < 0 ? 1 : -1)
         }}
       >
-        <article
-          ref={content}
-          style={{ transform: 'translateX(calc(' + -100 * page + '% - ' + 24 * page + 'px))' }}
-        >
-          {article.map((text, i) => {
-            if (!i || text === '新时代幼儿园教师职业行为十项准则') return <h2 key={i}>{text}</h2>
-            if (text.length < 48 && /^[一二三四五六七八九十（0-9]/.test(text)) return <h3 key={i}>{text}</h3>
-            return <p key={i}>{text}</p>
-          })}
+        <div className="sd-text sd-probe" ref={probe} aria-hidden="true" />
+        <article className="sd-text">
+          {pages[page]?.blocks.map(({ tag: Tag, text, continued }, i) => (
+            <Tag key={i} className={continued ? 'sd-continued' : undefined}>
+              {text}
+            </Tag>
+          ))}
         </article>
       </div>
       <nav className="sd-pages" aria-label="学习资料翻页">
@@ -142,9 +224,9 @@ function Reader({ article, day, debug }) {
           ‹ 上一页
         </button>
         <span aria-live="polite">
-          {page + 1} / {pages}
+          {pages.length ? `${page + 1} / ${pages.length}` : '排版中…'}
         </span>
-        <button disabled={page >= pages - 1} onClick={() => turn(1)}>
+        <button disabled={page >= pages.length - 1} onClick={() => turn(1)}>
           下一页 ›
         </button>
       </nav>
