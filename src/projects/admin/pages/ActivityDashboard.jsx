@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
-import { Button, Card, Col, Empty, Progress, Row, Select, Space, Spin, Statistic, Tooltip, Typography } from 'antd'
+import { Button, Card, Col, Empty, Progress, Row, Select, Space, Spin, Statistic, Table, Tooltip, Typography } from 'antd'
 import { InfoCircleOutlined, ReloadOutlined } from '@ant-design/icons'
 import { getCharts, getOverview, getSourceAccess } from '../api'
 import AppointmentBookingMatrix from '../components/AppointmentBookingMatrix'
@@ -51,6 +51,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
   const isLuckyDraw = activity.type === 'lucky_draw_20260920'
   const isMaotaiCCreateFun = activity.type === 'maotai_c_create_fun_20260923'
   const isEquipmentVisit = activity.type === 'equipment_visit'
+  const isShide = activity.type === 'shide'
   const isEventInvite = activity.type === 'event_invite'
   const isTianfuReading = activity.type === 'tianfu_new_district_reading_20260927'
   const phaseParams = useMemo(() => activity.type === 'phase_quiz_lottery' && phaseScope !== 'all'
@@ -125,6 +126,20 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
 
   const metrics = useMemo(() => {
     const sourceOverview = sourceAccess?.overview || {}
+    if (isShide) return [
+      { label: 'PV', value: overview?.pv ?? 0, tooltip: pvHint },
+      { label: 'UV', value: overview?.uv ?? 0, tooltip: uvHint },
+      { label: '今日 PV', value: overview?.todayPv ?? 0 },
+      { label: '今日 UV', value: overview?.todayUv ?? 0 },
+      { label: '累计学习人数', value: overview?.participantCount ?? 0, tooltip: '进入学习页的去重微信用户数。' },
+      { label: '累计交卷人数', value: overview?.shide?.quizUsers ?? 0 },
+      { label: '今日学习人数', value: overview?.todayParticipantCount ?? 0 },
+      { label: '今日达标人数', value: overview?.shide?.today?.qualified ?? 0 },
+      { label: '今日交卷人数', value: overview?.shide?.today?.submitted ?? 0 },
+      { label: '累计交卷人次', value: overview?.shide?.submitted ?? 0 },
+      { label: '累计满分人次', value: overview?.shide?.perfect ?? 0 },
+      { label: '平均每卷得分', value: overview?.shide?.average ?? '—' },
+    ]
     if (isEventInvite) return [
       { label: 'PV', value: overview?.pv ?? 0, tooltip: pvHint },
       { label: 'UV', value: overview?.uv ?? 0, tooltip: uvHint },
@@ -607,7 +622,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
       { label: '完成数', value: overview?.completionCount ?? videoRank.completedCount ?? 0 },
       { label: '完成率', value: Math.round(Number(overview?.completionRate ?? 0)), suffix: '%' },
     ]
-  }, [activity.type, isAntiFraudBoardGame, isEquipmentVisit, isEventInvite, isLiubaiAssessment, isLuckyDraw, isMaotaiCCreateFun, isTianfuReading, isTjrcbPensionManual, isWinterMeet, isXiwuqiRoadNight, overview, sourceAccess])
+  }, [activity.type, isAntiFraudBoardGame, isEquipmentVisit, isEventInvite, isShide, isLiubaiAssessment, isLuckyDraw, isMaotaiCCreateFun, isTianfuReading, isTjrcbPensionManual, isWinterMeet, isXiwuqiRoadNight, overview, sourceAccess])
 
   const participantTrend = (charts?.participants?.trend || []).map((item) => ({ ...item, participants: item.value || 0 }))
   const luckyDrawTrend = (charts?.luckyDraw?.drawTrend || []).map((item, index) => ({
@@ -754,6 +769,36 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
         </Col>
       </Row> : null}
 
+      {isShide && <>
+        <Card className="admin-card" title="每日学习与答题" extra={<Text type="secondary">北京时间 · 不含测试数据</Text>}>
+          <Table size="small" rowKey="date" pagination={false} scroll={{ x: 'max-content' }}
+            dataSource={overview?.shide?.daily || []}
+            columns={[
+              { title: '日期', dataIndex: 'date' },
+              { title: '进入学习', dataIndex: 'learners' },
+              { title: '满 5 分钟', dataIndex: 'qualified' },
+              { title: '开始答题', dataIndex: 'started' },
+              { title: '已交卷', dataIndex: 'submitted' },
+              { title: '交卷率', render: (_, day) => day.started ? (100 * day.submitted / day.started).toFixed(1) + '%' : '—' },
+              { title: '满分人数', dataIndex: 'perfect' },
+              { title: '平均分', dataIndex: 'average', render: value => value ?? '—' },
+              { title: '积分合计', dataIndex: 'points' },
+            ]} />
+        </Card>
+        <Row gutter={[16,16]}>
+          <Col xs={24} xl={12}>
+            <ChartPanel title="学习与交卷趋势" description="同一用户每天只统计一次">
+              <LazyChart type="line" data={(overview?.shide?.daily || []).map(day => ({ ...day, date: day.date.slice(5) }))}
+                series={[{ key: 'learners', name: '学习' }, { key: 'qualified', name: '达标' }, { key: 'submitted', name: '交卷' }]} />
+            </ChartPanel>
+          </Col>
+          <Col xs={24} xl={12}>
+            <ChartPanel title="近 7 天 PV/UV 趋势" description={charts?.access?.message}>
+              <LazyChart type="line" data={charts?.access?.pvUvTrend || []} series={[{ key: 'pv', name: 'PV' }, { key: 'uv', name: 'UV' }]} />
+            </ChartPanel>
+          </Col>
+        </Row>
+      </>}
       {isEventInvite ? <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>
           <ChartPanel title="近 7 天报名趋势" description="按成功提交参会信息的时间统计">
@@ -1161,7 +1206,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
             </Row>
           ) : null}
 
-          {activity.type === 'treehole' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'appointment' || activity.type === 'phase_quiz_lottery' || activity.type === 'otsuka_quality_month_quiz' || activity.type === 'novo_quality_month' || activity.type === 'material_review_registration' || activity.type === 'artist_call_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isTjrcbPensionManual || isWinterMeet || isEventInvite || isAntiFraudBoardGame || isLuckyDraw || isMaotaiCCreateFun ? null : (
+          {activity.type === 'treehole' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'appointment' || activity.type === 'phase_quiz_lottery' || activity.type === 'otsuka_quality_month_quiz' || activity.type === 'novo_quality_month' || activity.type === 'material_review_registration' || activity.type === 'artist_call_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isTjrcbPensionManual || isWinterMeet || isShide || isEventInvite || isAntiFraudBoardGame || isLuckyDraw || isMaotaiCCreateFun ? null : (
             <Row gutter={[16, 16]}>
               <Col xs={24} xl={8}>
                 <ChartPanel title="近 7 天 PV/UV 趋势" description={charts?.access?.message}>
@@ -1239,7 +1284,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
                 </ChartPanel>
               </Col>
             </Row>
-          ) : activity.type === 'treehole' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isWinterMeet || isEventInvite || isAntiFraudBoardGame ? null : (
+          ) : activity.type === 'treehole' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isWinterMeet || isShide || isEventInvite || isAntiFraudBoardGame ? null : (
             <Card className="admin-card">
               <Title level={5}>专项统计</Title>
               <Text type="secondary">当前活动类型暂未接入专项图表，已展示通用统计。</Text>

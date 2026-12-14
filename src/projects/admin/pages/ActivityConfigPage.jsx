@@ -43,6 +43,7 @@ import {
 } from '../api'
 import { LvyuanDataClearPanel } from '../components/LvyuanFruitfulAdmin'
 import CybersecurityChallengeAdmin from '../components/CybersecurityChallengeAdmin'
+import ShideSettings from '../components/ShideSettings'
 import TrafficQuizTestUsers from '../components/TrafficQuizTestUsers'
 import SafeDriverQuizSettings from '../components/SafeDriverQuizSettings'
 import PinganFamilyTestTools from '../components/PinganFamilyTestTools'
@@ -120,6 +121,7 @@ export default function ActivityConfigPage({ activity }) {
   const [longwenClearing, setLongwenClearing] = useState(false)
   const [safeDriverUserId, setSafeDriverUserId] = useState('')
   const [safeDriverClearing, setSafeDriverClearing] = useState(false)
+  const [shideUsers, setShideUsers] = useState(null)
   const [eventInviteUserId, setEventInviteUserId] = useState('')
   const [eventInviteClearing, setEventInviteClearing] = useState(false)
   const [trafficQuizUserId, setTrafficQuizUserId] = useState('')
@@ -156,6 +158,7 @@ export default function ActivityConfigPage({ activity }) {
     getActivityConfig(activity.activityKey)
       .then((data) => {
         if (!alive) return
+        if (activity.type === 'shide') setShideUsers({ key: activity.activityKey, ids: data.testUserIds || [] })
         setActivityStatus(Number(data?.activity?.status) === 1 ? 1 : 0)
         setRiderSafetyTestMode(data?.configJson?.testMode === true)
         setBgm({
@@ -1082,6 +1085,9 @@ export default function ActivityConfigPage({ activity }) {
       </div>
 
       <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        {activity.type === 'shide' && shideUsers?.key === activity.activityKey && (
+          <ShideSettings key={activity.activityKey} activity={activity} initialIds={shideUsers.ids} />
+        )}
         {activity.type === 'event_invite' && (
           <Card size="small" title="按用户 ID 清除报名数据" style={{ borderColor: '#ffccc7' }}>
             <Space direction="vertical" size={12} style={{ width: '100%' }}>

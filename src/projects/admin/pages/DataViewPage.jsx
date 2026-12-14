@@ -39,6 +39,7 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
   const [dataRefreshKey, setDataRefreshKey] = useState(0)
   const [sortField, setSortField] = useState('')
   const [sortOrder, setSortOrder] = useState('desc')
+  const [dataScope, setDataScope] = useState('formal')
   const [appointmentDate, setAppointmentDate] = useState('')
   const [appointmentSlot, setAppointmentSlot] = useState('')
   const [status, setStatus] = useState('')
@@ -61,6 +62,7 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
     setSchemaLoading(true)
     setError('')
     setViews([])
+    setDataScope('formal')
     setActiveViewKey('')
     setAppointmentDate('')
     setAppointmentSlot('')
@@ -101,6 +103,7 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
         sortOrder,
         date: appointmentDate,
         slot: appointmentSlot,
+        ...(activity.type === 'shide' ? { dataScope } : {}),
         status,
         phaseNo,
       })
@@ -116,7 +119,7 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
     return () => {
       alive = false
     }
-  }, [activity.activityKey, activeViewKey, appointmentDate, appointmentSlot, page, keyword, sortField, sortOrder, status, phaseNo, dataRefreshKey])
+  }, [activity.activityKey, activity.type, activeViewKey, dataScope, appointmentDate, appointmentSlot, page, keyword, sortField, sortOrder, status, phaseNo, dataRefreshKey])
 
   useEffect(() => {
     setPage(1)
@@ -723,6 +726,16 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
         ),
       })
     }
+    if (activity.type === 'shide') {
+      for (const column of columns) {
+        if (column.key === 'userId') column.fixed = 'left'
+        if (column.key === 'answers' || column.key === 'questionIds') {
+          column.width = column.key === 'answers' ? 320 : 180
+          column.ellipsis = false
+          column.render = value => <span style={{ whiteSpace: 'normal' }}>{value || '—'}</span>
+        }
+      }
+    }
     return columns
   }, [activity.type, activeViewKey, adjustingProfileId, handleAdjustProfile, handleLoadRecordingPlayUrl, handleNanhaiPayoutRetry, handleNanhaiPayoutSync, handleRetractSongWish, handleReviewNanshaEntry, handleReviewRecording, handleReviewShareScreenshot, loadingRecordingPlayId, nanhaiPayoutAction, recordingPlayUrls, retractingWishId, reviewingNanshaEntryId, reviewingRecordingId, reviewingShareScreenshotId, sortField, sortOrder, visibleColumns])
 
@@ -737,6 +750,7 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
         sortOrder,
         date: appointmentDate,
         slot: appointmentSlot,
+        ...(activity.type === 'shide' ? { dataScope } : {}),
         status,
         phaseNo,
         fields: exportableFieldKeys,
@@ -801,6 +815,20 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
                   }}
                   style={{ width: 260 }}
                 />
+                {activity.type === 'shide' && <>
+                  <Select aria-label="数据范围" value={dataScope} style={{ width: 130 }}
+                    options={[{ value: 'formal', label: '正式数据' }, { value: 'debug', label: '测试数据' }]}
+                    onChange={value => { setDataScope(value); setData(emptyData); setPage(1) }} />
+                  {activeViewKey === 'shide_daily' && <>
+                    <Select aria-label="学习日期" value={appointmentDate} style={{ width: 130 }}
+                      options={[{ value: '', label: '全部日期' }, ...Array.from({ length: 10 }, (_, i) => ({ value: '2026-12-' + (i + 18), label: '12月' + (i + 18) + '日' }))]}
+                      onChange={value => { setAppointmentDate(value); setPage(1) }} />
+                    <Select aria-label="参与状态" value={status} style={{ width: 130 }}
+                      options={[{ value: '', label: '全部状态' }, { value: 'learning', label: '学习中' }, { value: 'ready', label: '学习达标' }, { value: 'started', label: '答题中' }, { value: 'submitted', label: '已交卷' }]}
+                      onChange={value => { setStatus(value); setPage(1) }} />
+                  </>}
+                  <Button onClick={() => setDataRefreshKey(n => n + 1)}>刷新</Button>
+                </>}
                 {activity.type === 'appointment' ? (
                   <>
                     <Input
@@ -932,6 +960,7 @@ function getNanhaiStatusOptions(viewKey) {
 }
 
 function getKeywordPlaceholder(activity, viewKey) {
+  if (activity.type === 'shide') return '搜索微信用户 ID / 昵称'
   if (activity.type === 'appointment') {
     return viewKey === 'appointment_bookings'
       ? '搜索房号 / 姓名 / 手机号'

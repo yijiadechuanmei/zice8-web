@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { trackPageView } from '../../shared/analytics'
 import { request } from '../../shared/api/request'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
@@ -51,7 +52,7 @@ function Home({ data, notice, busy, onStudy, onQuiz }) {
   )
 }
 
-function Quiz({ questions, onBack, submit, busy, draft }) {
+function Quiz({ testDay, questions, onBack, submit, busy, draft }) {
   const [index, setIndex] = useState(draft.index || 0)
   const [answers, setAnswers] = useState(draft.answers || Array(10).fill(''))
   const question = questions[index]
@@ -72,7 +73,7 @@ function Quiz({ questions, onBack, submit, busy, draft }) {
           ‹ 首页
         </button>
         <h1>每日答题</h1>
-        <span>每题 1 分</span>
+        <span>{testDay ? '测试 12/' + testDay.slice(-2) : '每题 1 分'}</span>
       </header>
       <section className="sd-paper sd-quiz">
         <div className="sd-status">
@@ -135,7 +136,7 @@ function Result({ data, onBack }) {
       <div className="sd-medal" aria-hidden="true">
         ★
       </div>
-      <h1>今日答题已完成</h1>
+      <h1>{data.testUserId ? '12月' + data.day.slice(-2) + '日测试成绩' : '今日答题已完成'}</h1>
       <p>答对 {data.score} 题，共 10 题</p>
       <div className="sd-points">
         <strong>{data.score}</strong> 积分
@@ -150,9 +151,27 @@ function Result({ data, onBack }) {
   )
 }
 
+const days = Array.from({ length: 10 }, (_, index) => '2026-12-' + (18 + index))
+
 export default function Shide({ routeParams }) {
+  const params = new URLSearchParams(window.location.search)
+  const [testDay, setTestDay] = useState(() => {
+    if (!params.has('debug')) return ''
+    const selected = params.get('day')
+    return days.includes(selected) ? selected : days[0]
+  })
+  function changeDay(day) {
+    const url = new URL(window.location.href)
+    url.searchParams.set('day', day)
+    window.history.replaceState(null, '', url)
+    setTestDay(day)
+  }
+  return <Activity key={testDay} routeParams={routeParams} testDay={testDay} changeDay={changeDay} />
+}
+
+function Activity({ routeParams, testDay, changeDay }) {
   const key = routeParams.activityKey
-  const path = '/shide/' + encodeURIComponent(key)
+  const path = '/shide/' + encodeURIComponent(key) + (testDay ? '/debug/' + testDay : '')
   const [config, setConfig] = useState(null)
   const [data, setData] = useState(null)
   const [screen, setScreen] = useState('home')
@@ -179,7 +198,8 @@ export default function Shide({ routeParams }) {
     let live = true
     request('/activities/' + encodeURIComponent(key) + '/public-config', { skipAuth: true })
       .then((c) => {
-        if (live) setConfig(c)
+        if (!live) return
+        setConfig(testDay ? { ...c, shareLink: window.location.origin + window.location.pathname } : c)
       })
       .catch((e) => {
         if (live) handleError(e)
@@ -187,10 +207,11 @@ export default function Shide({ routeParams }) {
     return () => {
       live = false
     }
-  }, [key, handleError])
+  }, [key, handleError, testDay])
 
   useEffect(() => {
     if (!authReady) return
+    if (!testDay) trackPageView(key, '/shide', { activityType: 'shide' })
     let live = true
     request(path, { cache: 'no-store' })
       .then((d) => {
@@ -202,7 +223,7 @@ export default function Shide({ routeParams }) {
     return () => {
       live = false
     }
-  }, [authReady, path, handleError])
+  }, [authReady, key, path, handleError, testDay])
 
   // Use the API's remaining time to Beijing midnight, including after backgrounding.
   const resetIn = data?.resetIn
@@ -250,7 +271,11 @@ export default function Shide({ routeParams }) {
         method: 'POST',
         body: JSON.stringify({ day: data.day, answers }),
       })
-      setData(result)
+      if (action === 'skip') {
+        progress(result)
+        return
+      }
+      setData((prev) => ({ ...result, testUserId: prev?.testUserId }))
       setScreen(action === 'study' ? 'study' : result.score != null ? 'result' : 'quiz')
     } catch (e) {
       handleError(e)
@@ -264,6 +289,23 @@ export default function Shide({ routeParams }) {
     <main className="sd-shell">
       <div className="sd-canvas">
         <div className={'sd-stage ' + (screen === 'home' ? '' : 'sd-inner sd-' + screen + '-stage')}>
+          {testDay && data && screen === 'home' && (
+            <label className="sd-debug">
+              测试 · ID {data.testUserId}
+              <select
+                aria-label="测试日期"
+                value={testDay}
+                disabled={busy}
+                onChange={(e) => changeDay(e.target.value)}
+              >
+                {days.map((day) => (
+                  <option key={day} value={day}>
+                    12月{day.slice(-2)}日
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {screen === 'home' && (
             <Home
               data={data}
@@ -277,6 +319,7 @@ export default function Shide({ routeParams }) {
             <Study
               path={path}
               data={data}
+              skip={testDay ? () => open('skip') : null}
               onProgress={progress}
               onError={handleError}
               onBack={() => back()}
@@ -286,6 +329,7 @@ export default function Shide({ routeParams }) {
           )}
           {screen === 'quiz' && (
             <Quiz
+              testDay={testDay}
               questions={data.questions}
               onBack={back}
               submit={(answers) => open('submit', answers)}

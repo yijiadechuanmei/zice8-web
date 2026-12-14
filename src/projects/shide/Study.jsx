@@ -82,10 +82,10 @@ function useStudyTime(path, data, onProgress, onError) {
   return { display: ready ? requiredMs : display, offline, flush }
 }
 
-function Reader({ article, day }) {
+function Reader({ article, day, debug }) {
   const content = useRef(null)
   const start = useRef(null)
-  const key = 'shide-page-' + day
+  const key = (debug ? 'shide-test-page-' : 'shide-page-') + day
   const [page, setPage] = useState(() => {
     try {
       return Number(sessionStorage.getItem(key)) || 0
@@ -152,7 +152,7 @@ function Reader({ article, day }) {
   )
 }
 
-export default function Study({ path, data, onProgress, onError, onBack, onQuiz, busy }) {
+export default function Study({ path, data, skip, onProgress, onError, onBack, onQuiz, busy }) {
   const { display, offline, flush } = useStudyTime(path, data, onProgress, onError)
   const ready = data.studied >= data.requiredMs
   return (
@@ -167,7 +167,7 @@ export default function Study({ path, data, onProgress, onError, onBack, onQuiz,
         >
           ‹ 首页
         </button>
-        <h1>今日学习</h1>
+        <h1>{skip ? '测试学习' : '今日学习'}</h1>
         <span>12月{data.day.slice(-2)}日</span>
       </header>
       <section className="sd-paper">
@@ -180,9 +180,19 @@ export default function Study({ path, data, onProgress, onError, onBack, onQuiz,
         <div className="sd-track">
           <div style={{ width: (display * 100) / data.requiredMs + '%' }} />
         </div>
-        <Reader article={data.article} day={data.day} />
-        <button className="sd-red sd-action" disabled={!ready || busy} onClick={onQuiz}>
-          {ready ? (data.score == null ? '开始答题' : '查看今日成绩') : '学习满 5 分钟后可答题'}
+        <Reader article={data.article} day={data.day} debug={!!skip} />
+        <button
+          className="sd-red sd-action"
+          disabled={(!ready && !skip) || busy}
+          onClick={ready ? onQuiz : skip}
+        >
+          {ready
+            ? data.score == null
+              ? '开始答题'
+              : '查看今日成绩'
+            : skip
+              ? '测试 · 跳过学习计时'
+              : '学习满 5 分钟后可答题'}
         </button>
       </section>
     </>
