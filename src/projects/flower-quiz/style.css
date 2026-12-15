@@ -234,8 +234,10 @@ button.fq-layer {
   line-height: 52px;
 }
 .fq-congrats strong {
+  display: block;
   font-size: 22px;
-  white-space: nowrap;
+  line-height: 25px;
+  word-break: break-all;
 }
 .fq-form {
   left: 105px;

@@ -3,6 +3,7 @@ import {
   Avatar,
   Button,
   Card,
+  Collapse,
   Empty,
   Input,
   Layout,
@@ -37,6 +38,7 @@ import {
   UploadOutlined,
 } from '@ant-design/icons'
 import AccountPage from './AccountPage'
+import { FlowerSettings, FlowerUserManager } from '../components/FlowerAdmin'
 import ActivityConfigPage from './ActivityConfigPage'
 import ActivityDashboard from './ActivityDashboard'
 import DataViewPage from './DataViewPage'
@@ -59,6 +61,7 @@ const tabs = [
   { key: 'activityConfig', label: '活动配置', icon: <SettingOutlined /> },
   { key: 'dashboard', label: '数据看板', icon: <BarChartOutlined /> },
   { key: 'data', label: '数据表', icon: <TableOutlined /> },
+  { key: 'flowerUsers', label: '用户管理', icon: <UserOutlined />, activityTypes: ['flower_quiz'] },
   { key: 'quizImport', label: '题库导入', icon: <UploadOutlined />, activityTypes: ['quiz'] },
   { key: 'qualityMonth', label: '质量月管理', icon: <SafetyCertificateOutlined />, activityTypes: ['otsuka_quality_month_quiz', 'novo_quality_month'] },
   { key: 'permissions', label: '权限配置', icon: <TeamOutlined /> },
@@ -80,6 +83,7 @@ export default function AdminLayout({
   adminUser,
   activities,
   selectedActivity,
+  onActivityUpdate,
   activeTab,
   onSelectActivity,
   onChangeTab,
@@ -219,6 +223,7 @@ export default function AdminLayout({
 
   const visibleTabs = tabs.filter((tab) => {
     if (adminUser.role !== 'super_admin' && ['accounts', 'permissions', 'loginLogs', 'logs', 'paymentTest'].includes(tab.key)) return false
+    if (tab.key === 'flowerUsers' && (!canManageActivityConfig || selectedActivity?.type !== 'flower_quiz')) return false
     if (tab.key === 'activityConfig' && !canManageActivityConfig) return false
     if (tab.activityTypes?.length && selectedActivity && !tab.activityTypes.includes(selectedActivity.type)) return false
     if (tab.key === 'quizImport' && selectedActivity?.type === 'quiz' && !canAccessQuizImport) return false
@@ -412,6 +417,13 @@ export default function AdminLayout({
             </Card>
           ) : null}
 
+          {selectedActivity?.type === 'flower_quiz' && (
+            <Space wrap className="flower-admin-links">
+              {canManageActivityConfig && <Button onClick={() => onChangeTab('activityConfig')}>活动时间与奖品配置</Button>}
+              <Button onClick={() => onChangeTab('data')}>参与明细与现场核销</Button>
+              {canManageActivityConfig && <Button danger onClick={() => onChangeTab('flowerUsers')}>按用户 ID 删除</Button>}
+            </Space>
+          )}
           <Tabs
             className="admin-tabs"
             activeKey={activeTab}
@@ -421,7 +433,15 @@ export default function AdminLayout({
 
           {!selectedActivity && !['loginLogs', 'paymentTest'].includes(activeTab) ? <Card><Empty description="请选择左侧活动" /></Card> : null}
           {selectedActivity && activeTab === 'overview' ? selectedActivity.type === 'jtqa' ? <TrafficQuizOverview activity={selectedActivity} /> : <ActivityDashboard activity={selectedActivity} compact phaseScope={selectedPhaseScope} /> : null}
-          {selectedActivity && activeTab === 'activityConfig' && canManageActivityConfig ? <ActivityConfigPage activity={selectedActivity} /> : null}
+          {selectedActivity?.type === 'flower_quiz' && activeTab === 'flowerUsers' && canManageActivityConfig && (
+            <FlowerUserManager key={selectedActivity.activityKey} activity={selectedActivity} />
+          )}
+          {selectedActivity && activeTab === 'activityConfig' && canManageActivityConfig ? (
+            selectedActivity.type === 'flower_quiz' ? <div className="admin-stack">
+              <FlowerSettings key={selectedActivity.activityKey} activity={selectedActivity} onActivityUpdate={onActivityUpdate} />
+              <Collapse items={[{ key: 'common', label: '通用配置（背景音乐）', children: <ActivityConfigPage activity={selectedActivity} /> }]} />
+            </div> : <ActivityConfigPage activity={selectedActivity} />
+          ) : null}
           {selectedActivity && activeTab === 'activityConfig' && !canManageActivityConfig ? <Card><Empty description="无权修改活动配置" /></Card> : null}
           {selectedActivity && activeTab === 'dashboard' ? selectedActivity.type === 'jtqa' ? <TrafficQuizOverview activity={selectedActivity} /> : <ActivityDashboard activity={selectedActivity} phaseScope={selectedPhaseScope} /> : null}
           {selectedActivity && activeTab === 'data' ? selectedActivity.type === 'jtqa' ? <TrafficQuizData activity={selectedActivity} /> : <DataViewPage activity={selectedActivity} phaseScope={selectedPhaseScope} /> : null}

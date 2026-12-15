@@ -111,6 +111,9 @@ export default function AdminProject() {
           adminUser={adminUser}
           activities={activities}
           selectedActivity={selectedActivity}
+          onActivityUpdate={(key, changes) => setActivities((list) =>
+            list.map((item) => item.activityKey === key ? { ...item, ...changes } : item)
+          )}
           activeTab={activeTab}
           onSelectActivity={(activityKey) => {
             setSelectedActivityKey(activityKey)

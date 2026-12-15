@@ -172,7 +172,17 @@ export default function FlowerQuiz({ routeParams }) {
   const { authReady, blockedMessage, reauth } = useWechatAuth(key, config, {
     blockSnapshotUser: true,
   })
+  const dataReady = Boolean(data)
   const hasPrize = Boolean(data?.prize)
+  const phase = data?.config?.phase
+  const startTime = data?.config?.startTime
+  const endTime = data?.config?.endTime
+  const closed =
+    phase === 'not_started'
+      ? '活动尚未开始'
+      : phase === 'ended'
+        ? '活动已结束'
+        : ''
   const inviteCode = data?.inviteCode
   const share = useMemo(() => {
     if (!config || !inviteCode) return null
@@ -221,35 +231,62 @@ export default function FlowerQuiz({ routeParams }) {
       trackPageView(key, '/flower-quiz', { activityType: 'flower_quiz' })
   }, [authReady, key])
   useEffect(() => {
-    if (
-      !inviteCode ||
-      busy ||
-      !['share', 'draw', 'prizes', 'voucher'].includes(page)
-    )
-      return
+    if (!dataReady || busy) return
     let live = true
     const refresh = () => {
       if (document.hidden || pending.current) return
       request(path)
         .then((d) => {
-          if (live && !pending.current) setData(d)
+          if (!live || pending.current) return
+          if (inviteCode && !d.inviteCode) {
+            setOverlay('')
+            setAnswers([])
+            setIndex(0)
+            setPage('home')
+          } else if (!inviteCode && d.flower) {
+            setPage(d.prize ? 'prizes' : 'result')
+          } else if (!d.flower && d.config.phase !== 'active') {
+            setPage('home')
+          }
+          setData(d)
         })
         .catch((e) => {
           if (live && e.status === 401) reauth()
         })
     }
-    refresh()
+    if (inviteCode && page !== 'result') refresh()
     document.addEventListener('visibilitychange', refresh)
     const timer =
-      page === 'prizes' || page === 'voucher' || !hasPrize
+      page === 'prizes' ||
+      page === 'voucher' ||
+      (!hasPrize && ['share', 'draw'].includes(page)) ||
+      phase === 'not_started'
         ? setInterval(refresh, 15000)
+        : undefined
+    const boundary = phase === 'not_started' ? startTime : endTime
+    const delay = boundary ? Date.parse(boundary + '+08:00') - Date.now() : -1
+    const changeTimer =
+      delay >= 0 && delay < 2147482000
+        ? setTimeout(refresh, delay + 1100)
         : undefined
     return () => {
       live = false
       clearInterval(timer)
+      clearTimeout(changeTimer)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [inviteCode, page, path, busy, reauth, hasPrize])
+  }, [
+    inviteCode,
+    page,
+    path,
+    busy,
+    reauth,
+    hasPrize,
+    dataReady,
+    phase,
+    startTime,
+    endTime,
+  ])
 
   useEffect(() => {
     if (!error || !data) return
@@ -322,6 +359,10 @@ export default function FlowerQuiz({ routeParams }) {
       go('prizes')
       return
     }
+    if (closed) {
+      setError(closed)
+      return
+    }
     if (!data.remaining) {
       go('share')
       return
@@ -379,7 +420,7 @@ export default function FlowerQuiz({ routeParams }) {
                 h={30}
                 label="3 道题，找到你的花语人格"
               />
-              {q ? (
+              {q && !closed ? (
                 <ImageLayer
                   file={base + 'home-start'}
                   x={241}
@@ -395,7 +436,10 @@ export default function FlowerQuiz({ routeParams }) {
                 />
               ) : (
                 <div className="fq-loading">
-                  {blockedMessage || (error ? '' : '加载中…')}
+                  {blockedMessage || closed || (error ? '' : '加载中…')}
+                  {phase === 'not_started' && (
+                    <p>北京时间 {startTime?.replace('T', ' ')}</p>
+                  )}
                 </div>
               )}
             </>
@@ -602,9 +646,10 @@ export default function FlowerQuiz({ routeParams }) {
               <p className="fq-count">
                 {prize
                   ? '您已中奖，每人限中一次'
-                  : !data.config.enabled
-                    ? '抽奖暂未开放 · 已保留 ' + data.remaining + ' 次机会'
-                    : '剩余 ' + data.remaining + ' 次抽奖机会'}
+                  : closed ||
+                    (!data.config.enabled
+                      ? '抽奖暂未开放 · 已保留 ' + data.remaining + ' 次机会'
+                      : '剩余 ' + data.remaining + ' 次抽奖机会')}
               </p>
             </>
           )}

@@ -585,3 +585,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+.flower-admin-links {
+  margin: 12px 0;
+}
+.flower-admin-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.flower-admin-hint {
+  margin: 14px 0 8px;
+  color: #475569;
+  line-height: 1.7;
+}

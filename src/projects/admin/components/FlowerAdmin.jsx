@@ -6,6 +6,7 @@ import {
   Col,
   Input,
   InputNumber,
+  Modal,
   Popconfirm,
   Progress,
   Row,
@@ -54,7 +55,8 @@ function useReport(path, version = 0) {
 const stockColumns = [
   { title: '奖品', dataIndex: 'name', width: 310 },
   { title: '总量', dataIndex: 'quantity' },
-  { title: '已中', dataIndex: 'issued' },
+  { title: '已中奖', dataIndex: 'wins' },
+  { title: '已占用', dataIndex: 'issued' },
   { title: '剩余', render: (_, r) => r.quantity - r.issued },
   { title: '已预约', dataIndex: 'booked' },
   { title: '已领取', dataIndex: 'redeemed' },
@@ -82,6 +84,21 @@ export function FlowerOverview({ activity, refreshNonce }) {
   }
   return (
     <>
+      <Space wrap>
+        <Tag color={d.schedule?.phase === 'active' ? 'green' : 'default'}>
+          {phaseNames[d.schedule?.phase] || '活动状态'}
+        </Tag>
+        <span>
+          活动时间（北京） {d.schedule?.startTime?.replace('T', ' ') || '不限'}{' '}
+          至 {d.schedule?.endTime?.replace('T', ' ') || '不限'}
+        </span>
+        <Tag color={d.config.enabled ? 'green' : 'default'}>
+          {d.config.enabled ? '抽奖开启' : '抽奖关闭'}
+        </Tag>
+        <span>
+          预约日期 {d.config.start || '未设置'} 至 {d.config.end || '未设置'}
+        </span>
+      </Space>
       <Row gutter={[16, 16]}>
         {Object.entries(metrics).map(([label, value]) => (
           <Col key={label} xs={12} lg={6} xl={4}>
@@ -146,29 +163,52 @@ export function FlowerOverview({ activity, refreshNonce }) {
     </>
   )
 }
-export function FlowerSettings({ activity }) {
+const phaseNames = {
+  active: '进行中',
+  disabled: '已停用',
+  not_started: '未开始',
+  ended: '已结束',
+}
+
+export function FlowerSettings({ activity, onActivityUpdate }) {
   const path = pathFor(activity)
   const { data, error } = useReport(path + '/summary')
   if (error) return <Alert type="error" title={error} />
-  return data ? <SettingsForm path={path} data={data} /> : <Spin />
+  if (!data) return <Spin />
+  if (!data.schedule)
+    return (
+      <Alert
+        type="warning"
+        title="当前 API 版本不支持活动时间和库存编辑，请先部署最新 API。"
+      />
+    )
+  return (
+    <>
+      <ScheduleForm
+        path={path}
+        initial={data.schedule}
+        onSave={(changes) => onActivityUpdate(activity.activityKey, changes)}
+      />
+      <SettingsForm path={path} data={data} />
+    </>
+  )
 }
-function SettingsForm({ path, data }) {
-  const [draft, setDraft] = useState({
-    ...data.config,
-    rates: data.pool.map((p) => p.rateBps),
-  })
+function ScheduleForm({ path, initial, onSave }) {
+  const [draft, setDraft] = useState(initial)
   const [saving, setSaving] = useState(false)
-  const total = draft.rates.reduce((n, v) => n + v, 0)
   const invalid =
-    total > 10000 ||
-    (draft.enabled && (!total || !draft.start || !draft.end)) ||
-    draft.start > draft.end ||
-    Boolean(draft.start) !== Boolean(draft.end)
+    draft.startTime && draft.endTime && draft.startTime >= draft.endTime
   async function save() {
     setSaving(true)
     try {
-      await post(path + '/config', draft)
-      message.success('抽奖与预约设置已保存')
+      const { startTime, endTime, status } = draft
+      const saved = await post(path + '/schedule', {
+        startTime,
+        endTime,
+        status,
+      })
+      onSave(saved)
+      message.success('活动时间与状态已保存')
     } catch (e) {
       message.error(e.message)
     } finally {
@@ -177,28 +217,128 @@ function SettingsForm({ path, data }) {
   }
   return (
     <Card
-      size="small"
-      title="花的礼赞 · 抽奖与预约"
+      className="admin-card"
+      title="活动时间 · 北京时间"
       extra={
         <Button
           type="primary"
           loading={saving}
-          disabled={invalid}
+          disabled={!!invalid}
           onClick={save}
         >
-          保存抽奖设置
+          保存活动时间
         </Button>
       }
     >
-      <Space wrap size="middle">
+      <Space wrap size="large">
         <Switch
-          checkedChildren="开启抽奖"
-          unCheckedChildren="关闭抽奖"
+          checkedChildren="活动启用"
+          unCheckedChildren="活动停用"
+          checked={draft.status === 1}
+          onChange={(checked) =>
+            setDraft({ ...draft, status: checked ? 1 : 0 })
+          }
+        />
+        {['startTime', 'endTime'].map((k, i) => (
+          <label className="flower-admin-label" key={k}>
+            {i ? '结束时间' : '开始时间'}
+            <Input
+              type="datetime-local"
+              step={1}
+              value={draft[k]}
+              onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
+            />
+          </label>
+        ))}
+        <Button
+          onClick={() => setDraft({ ...draft, startTime: '', endTime: '' })}
+        >
+          不限时间
+        </Button>
+      </Space>
+      <p className="flower-admin-hint">
+        {invalid
+          ? '结束时间必须晚于开始时间。'
+          : '留空表示不限制对应时间。活动时间控制答题和抽奖，结束后已中奖用户仍可预约或出示凭证。停用后整个活动入口关闭。'}
+      </p>
+    </Card>
+  )
+}
+function SettingsForm({ path, data }) {
+  const [draft, setDraft] = useState(data.config)
+  const [pool, setPool] = useState(data.pool)
+  const [saving, setSaving] = useState(false)
+  const total = pool.reduce((n, p) => n + p.rateBps, 0)
+  const available = pool.reduce(
+    (n, p) => n + (p.quantity > p.issued ? p.rateBps : 0),
+    0,
+  )
+  const badNames =
+    pool.some((p) => !p.name.trim()) ||
+    new Set(pool.map((p) => p.name.trim())).size !== pool.length
+  const badStock = pool.some(
+    (p) => !Number.isInteger(p.quantity) || p.quantity < p.issued,
+  )
+  const problem = badNames
+    ? '请填写不重复的奖品名称'
+    : badStock
+      ? '总量不能低于已占用库存'
+      : total > 10000
+        ? '中奖概率合计不能超过 100%'
+        : (draft.enabled || draft.start || draft.end) &&
+            (!draft.start || !draft.end || draft.start > draft.end)
+          ? '请填写有效的预约起止日期'
+          : draft.enabled && !available
+            ? '开启抽奖至少需要一个有库存且概率大于 0 的奖品'
+            : ''
+  function edit(i, changes) {
+    setPool((rows) => rows.map((r, j) => (j === i ? { ...r, ...changes } : r)))
+  }
+  async function save() {
+    setSaving(true)
+    try {
+      const rows = pool.map(({ prizeNo, name, quantity }) => ({
+        prizeNo,
+        name: name.trim(),
+        quantity,
+      }))
+      await post(path + '/config', {
+        ...draft,
+        pool: rows,
+        rates: pool.map((p) => p.rateBps),
+      })
+      setPool(pool.map((p, i) => ({ ...p, ...rows[i] })))
+      message.success('奖品、概率与预约设置已保存')
+    } catch (e) {
+      message.error(e.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <Card
+      className="admin-card"
+      title="奖品配置与预约"
+      extra={
+        <Button
+          type="primary"
+          disabled={!!problem}
+          loading={saving}
+          onClick={save}
+        >
+          保存奖品配置
+        </Button>
+      }
+    >
+      <Space wrap size="large">
+        <Switch
+          checkedChildren="抽奖开启"
+          unCheckedChildren="抽奖关闭"
           checked={draft.enabled}
           onChange={(enabled) => setDraft({ ...draft, enabled })}
         />
         {['start', 'end'].map((k, i) => (
-          <label key={k}>
+          <label key={k} className="flower-admin-label">
             {i ? '预约截止日' : '预约开始日'}
             <Input
               type="date"
@@ -208,54 +348,305 @@ function SettingsForm({ path, data }) {
           </label>
         ))}
       </Space>
+      <p className="flower-admin-hint">
+        8
+        个奖品位置与转盘固定对应。改名会同步更新中奖记录和凭证，盘面图片中的文字需在
+        OSS 同步修改。单项设为 0% 即暂停发放。
+      </p>
       <Table
         size="small"
         rowKey="prizeNo"
         pagination={false}
-        scroll={{ x: 880 }}
-        dataSource={data.pool}
+        scroll={{ x: 865 }}
+        dataSource={pool}
         columns={[
-          ...stockColumns,
+          { title: '序号', dataIndex: 'prizeNo', width: 58 },
           {
-            title: '单次中奖概率 (%)',
-            width: 165,
+            title: '奖品名称',
+            width: 338,
+            render: (_, p, i) => (
+              <Input
+                aria-label={'奖品名称' + p.prizeNo}
+                value={p.name}
+                maxLength={100}
+                onChange={(e) => edit(i, { name: e.target.value })}
+              />
+            ),
+          },
+          {
+            title: '总量',
+            width: 124,
             render: (_, p, i) => (
               <InputNumber
-                aria-label={p.name}
+                aria-label={'奖品总量' + p.prizeNo}
+                min={p.issued}
+                max={2147483647}
+                precision={0}
+                value={p.quantity}
+                onChange={(quantity) => edit(i, { quantity })}
+              />
+            ),
+          },
+          { title: '已占用', dataIndex: 'issued', width: 75 },
+          { title: '剩余', width: 70, render: (_, p) => p.quantity - p.issued },
+          {
+            title: '中奖概率 (%)',
+            width: 142,
+            render: (_, p, i) => (
+              <InputNumber
+                aria-label={'中奖概率' + p.prizeNo}
                 min={0}
                 max={100}
                 precision={2}
                 step={0.01}
-                value={draft.rates[i] / 100}
+                value={p.rateBps / 100}
                 onChange={(v) =>
-                  setDraft({
-                    ...draft,
-                    rates: draft.rates.map((n, j) =>
-                      i === j ? Math.round((v || 0) * 100) : n,
-                    ),
-                  })
+                  edit(i, { rateBps: Math.round((v || 0) * 100) })
                 }
               />
+            ),
+          },
+          {
+            title: '状态',
+            render: (_, p) => (
+              <Tag
+                color={
+                  !p.rateBps
+                    ? 'default'
+                    : p.quantity <= p.issued
+                      ? 'red'
+                      : 'green'
+                }
+              >
+                {!p.rateBps
+                  ? '暂停'
+                  : p.quantity <= p.issued
+                    ? '已发完'
+                    : '有库存'}
+              </Tag>
             ),
           },
         ]}
       />
       <Alert
-        type={invalid ? 'warning' : 'info'}
+        type={problem ? 'warning' : 'info'}
         title={
-          '中奖概率合计 ' +
-          fmt(total) +
-          (total <= 10000
-            ? ' · 谢谢参与 ' + fmt(10000 - total)
-            : ' · 合计不能超过 100%')
+          problem ||
+          '总量 ' +
+            pool.reduce((sum, p) => sum + p.quantity, 0) +
+            ' 份 · 设置概率 ' +
+            fmt(total) +
+            ' · 有库存奖品概率 ' +
+            fmt(available) +
+            ' · 谢谢参与 ' +
+            fmt(10000 - available)
         }
-        description="各奖品独立设置，售罄后对应概率计入谢谢参与。开启前请设置大于 0 的总概率及预约起止日。关闭后保留抽奖机会，已中奖用户仍可预约。"
+        description="售罄奖品的概率计入谢谢参与。关闭抽奖保留用户机会，不影响已中奖用户预约。"
       />
     </Card>
   )
 }
+
+export function FlowerUserManager({ activity }) {
+  const [id, setId] = useState('')
+  return (
+    <div className="admin-stack">
+      <Card className="admin-card" title="按用户 ID 删除本活动数据">
+        <p>
+          仅处理「{activity.title}」（{activity.activityKey}
+          ），不会删除微信账号及其他活动数据。请先在数据表中核对用户 ID。
+        </p>
+        <Space wrap className="flower-admin-links">
+          <Input
+            aria-label="要删除的用户 ID"
+            value={id}
+            maxLength={19}
+            placeholder="请输入用户 ID"
+            onChange={(e) => setId(e.target.value.trim())}
+          />
+          <ClearUser
+            key={id}
+            path={pathFor(activity)}
+            id={id}
+            onDone={() => setId('')}
+            label="查询并预览"
+          />
+        </Space>
+      </Card>
+      <ResetActivity activity={activity} onDone={() => setId('')} />
+    </div>
+  )
+}
+function ResetActivity({ activity, onDone }) {
+  const path = pathFor(activity)
+  const [preview, setPreview] = useState(null)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function inspect() {
+    setBusy(true)
+    setText('')
+    try {
+      setPreview(await adminRequest(path + '/reset-preview'))
+    } catch (e) {
+      message.error(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function reset() {
+    if (!preview || busy || text !== activity.activityKey) return
+    setBusy(true)
+    try {
+      await post(path + '/reset', {
+        confirmation: text,
+        revision: preview.revision,
+      })
+      onDone()
+      message.success('本活动参与数据已清空，奖品库存已恢复')
+    } catch (e) {
+      message.error(e.message)
+    } finally {
+      setBusy(false)
+      setPreview(null)
+    }
+  }
+  return (
+    <Card className="admin-card" title="清空本活动全部参与数据">
+      <p>
+        用于测试结束后重新开始。清除「{activity.title}
+        」全部用户的活动数据，包括已核销记录，恢复全部奖品库存。保留活动配置、奖品设置和操作日志。
+      </p>
+      <Button danger loading={busy && !preview} onClick={inspect}>
+        预览清空范围
+      </Button>
+      <Modal
+        open={!!preview}
+        title={'清空「' + activity.title + '」的全部参与数据？'}
+        onCancel={() => !busy && setPreview(null)}
+        okText="确认清空"
+        cancelText="取消"
+        confirmLoading={busy}
+        okButtonProps={{
+          danger: true,
+          disabled: text !== activity.activityKey,
+        }}
+        onOk={reset}
+      >
+        {preview && (
+          <>
+            <p>
+              参与 {preview.participants} 人，答卷 {preview.entries} 份，抽奖{' '}
+              {preview.draws} 次，访问及行为记录 {preview.events} 条。
+            </p>
+            <p>
+              中奖 {preview.wins} 人，预约 {preview.reserved} 人，核销{' '}
+              {preview.redeemed} 人，将回补库存 {preview.issued} 份。
+            </p>
+            <Alert
+              type="error"
+              showIcon
+              title="清空后无法撤销"
+              description="包含全部测试和正式记录。所有邀请关系与领取凭证都会失效。不会删除微信账号或其他活动数据。"
+            />
+            <p>
+              请输入活动 key <strong>{activity.activityKey}</strong> 确认
+            </p>
+            <Input
+              aria-label="确认清空的活动 key"
+              autoComplete="off"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </>
+        )}
+      </Modal>
+    </Card>
+  )
+}
+function ClearUser({ path, id, onDone, label = '删除' }) {
+  const [preview, setPreview] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const endpoint = path + '/users/' + encodeURIComponent(id)
+  async function inspect() {
+    setBusy(true)
+    try {
+      setPreview(await adminRequest(endpoint))
+    } catch (e) {
+      message.error(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function clear() {
+    setBusy(true)
+    try {
+      const result = await post(endpoint + '/clear', {
+        revision: preview.revision,
+      })
+      message.success(
+        result.restock
+          ? '已删除，未领取奖品已回补库存'
+          : '已删除该用户的本活动数据',
+      )
+      onDone()
+    } catch (e) {
+      message.error(e.message)
+    } finally {
+      setBusy(false)
+      setPreview(null)
+    }
+  }
+  return (
+    <>
+      <Button
+        type={label === '删除' ? 'link' : 'default'}
+        danger
+        disabled={!/^[1-9]\d{0,18}$/.test(id)}
+        onClick={inspect}
+        loading={busy && !preview}
+      >
+        {label}
+      </Button>
+      <Modal
+        open={!!preview}
+        title={'确认删除本活动用户 ' + id + ' 的数据？'}
+        okText="确认删除"
+        cancelText="取消"
+        okButtonProps={{ danger: true }}
+        confirmLoading={busy}
+        onCancel={() => !busy && setPreview(null)}
+        onOk={clear}
+      >
+        {preview && (
+          <>
+            <p>
+              测试结果 {preview.flower || '未交卷'}，抽奖 {preview.draws}{' '}
+              次，邀请 {preview.invited} 人，访问记录 {preview.visits} 条。
+            </p>
+            {preview.prize && (
+              <p>
+                奖品 {preview.prize} ·{' '}
+                {preview.redeemed
+                  ? '已核销，不回补实物库存'
+                  : (preview.reserved ? '已预约' : '未预约') +
+                    '，删除后回补 1 份库存'}
+              </p>
+            )}
+            <Alert
+              type="warning"
+              showIcon
+              title="删除无法撤销，用户可重新参加"
+              description="将删除该用户在当前活动的答卷、抽奖、中奖、预约、凭证及关联访问记录，解除邀请关系并重新计算邀请奖励。保留操作日志和其他用户的答卷。"
+            />
+          </>
+        )}
+      </Modal>
+    </>
+  )
+}
 const views = {
   entries: '答题记录',
+  visits: '访问记录',
   invites: '邀请明细',
   draws: '抽奖流水',
   winners: '中奖与核销',
@@ -274,9 +665,17 @@ const award = field('奖励邀请人', 'credited', (v) => (v ? '是' : '否'))
 const status = (r) =>
   r.redeemedAt ? '已领取' : r.reservedAt ? '已预约' : '待预约'
 const columnsByView = {
+  visits: [
+    person,
+    field('访问时间（北京）', 'createdAt', undefined, 200),
+    field('访问页面', 'page'),
+    field('设备', 'device'),
+    field('花型', 'flower', (v) => v || '未交卷'),
+  ],
   entries: [
     person,
     stamp('交卷时间', 'createdAt'),
+    field('剩余抽奖次数', 'remaining'),
     field('花型', 'flower'),
     ...[0, 1, 2].map((i) =>
       field('第' + (i + 1) + '题', ['answers', i], undefined, 220),
@@ -350,6 +749,7 @@ export function FlowerRecords({ activity }) {
   const path = pathFor(activity)
   const [filters, setFilters] = useState({ view: 'entries' })
   const [page, setPage] = useState(1)
+  const [searchId, setSearchId] = useState('')
   const [version, setVersion] = useState(0)
   const [exporting, setExporting] = useState(false)
   const { view } = filters
@@ -376,6 +776,26 @@ export function FlowerRecords({ activity }) {
     }
   }
   const cols = columnsByView[view].slice()
+  if (summary?.canManage && ['entries', 'visits'].includes(view))
+    cols.push({
+      title: '本活动数据',
+      width: 108,
+      fixed: 'right',
+      render: (_, row) =>
+        row.userId ? (
+          <ClearUser
+            key={row.userId}
+            path={path}
+            id={row.userId}
+            onDone={() => {
+              setPage(1)
+              refresh()
+            }}
+          />
+        ) : (
+          '—'
+        ),
+    })
   if (view === 'winners')
     cols.push({
       title: '现场领取',
@@ -424,21 +844,50 @@ export function FlowerRecords({ activity }) {
       <Tabs
         activeKey={view}
         onChange={(view) => {
-          setFilters({ view })
+          setFilters({ view, userId: filters.userId || '' })
           setPage(1)
         }}
         items={Object.entries(views).map(([key, label]) => ({ key, label }))}
       />
-      <Space wrap key={view}>
+      <Space wrap className="flower-admin-links">
         <Input.Search
-          style={{ width: 320 }}
           allowClear
-          placeholder={
-            view === 'draws' ? '用户 ID' : '用户或邀请人 ID、姓名、手机、凭证码'
-          }
-          onSearch={(q) => change({ q: q.trim() })}
-          enterButton="查询"
+          value={searchId}
+          maxLength={19}
+          style={{ width: 250 }}
+          placeholder="精确用户 ID"
+          onChange={(e) => setSearchId(e.target.value.replace(/\D/g, ''))}
+          onSearch={(userId) => change({ userId })}
+          enterButton="查用户"
         />
+        {filters.userId && (
+          <Tag
+            closable
+            onClose={() => {
+              setSearchId('')
+              change({ userId: '' })
+            }}
+          >
+            用户 {filters.userId}
+          </Tag>
+        )}
+      </Space>
+      <Space wrap key={view}>
+        {view !== 'visits' && (
+          <>
+            <Input.Search
+              style={{ width: 320 }}
+              allowClear
+              placeholder={
+                view === 'draws'
+                  ? '用户 ID'
+                  : '用户或邀请人 ID、姓名、手机、凭证码'
+              }
+              onSearch={(q) => change({ q: q.trim() })}
+              enterButton="查询"
+            />
+          </>
+        )}
         {view === 'entries' && (
           <Select
             placeholder="花型"
