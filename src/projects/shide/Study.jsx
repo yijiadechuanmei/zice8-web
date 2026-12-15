@@ -1,5 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { request } from '../../shared/api/request'
+import Framework from './Framework'
+import { readFramework, paginate } from './reader'
+import NewsPhoto, { PhotoViewer } from './NewsPhoto'
 
 function time(ms) {
   return [Math.floor(ms / 60000), Math.floor(ms / 1000) % 60].map((n) => String(n).padStart(2, '0')).join(':')
@@ -82,69 +85,20 @@ function useStudyTime(path, data, onProgress, onError) {
   return { display: ready ? requiredMs : display, offline, flush }
 }
 
-function blockTag(text, index) {
-  if (!index || text === '新时代幼儿园教师职业行为十项准则') return 'h2'
-  if (text.length < 48 && /^[一二三四五六七八九十（0-9]/.test(text)) return 'h3'
-  return 'p'
-}
-
-// Measure a single page at a time, independent of CSS columns and scrollWidth.
-function paginate(article, probe, bottom) {
-  const pages = []
-  let blocks = []
-  let offset = 0
-  function finish() {
-    pages.push({ blocks, end: offset })
-    blocks = []
-    probe.textContent = ''
-  }
-
-  article.forEach((text, index) => {
-    const tag = blockTag(text, index)
-    const node = document.createElement(tag)
-    let rest = text
-    while (rest) {
-      const continued = rest !== text
-      node.className = continued ? 'sd-continued' : ''
-      node.textContent = rest
-      probe.appendChild(node)
-      if (node.getBoundingClientRect().bottom <= bottom) {
-        blocks.push({ tag, text: rest, continued })
-        offset += rest.length
-        break
-      }
-
-      // Keep headings together. For long paragraphs, find the largest prefix
-      // that fits, then carry every remaining character over to the next page.
-      const chars = Array.from(rest)
-      let low = 0
-      let high = tag === 'p' || !blocks.length ? chars.length - 1 : 0
-      while (low < high) {
-        const mid = Math.ceil((low + high) / 2)
-        node.textContent = chars.slice(0, mid).join('')
-        if (node.getBoundingClientRect().bottom <= bottom) low = mid
-        else high = mid - 1
-      }
-      while (low > 1 && /^[，。！？；：、）》”]/.test(chars[low])) low--
-      if (!low && !blocks.length) low = 1
-      if (low) {
-        const part = chars.slice(0, low).join('')
-        blocks.push({ tag, text: part, continued })
-        offset += part.length
-        rest = rest.slice(part.length)
-      }
-      finish()
-    }
-  })
-  if (blocks.length) finish()
-  return pages
-}
-
 export function Reader({ article, day, debug }) {
   const frame = useRef(null)
   const probe = useRef(null)
   const start = useRef(null)
-  const key = (debug ? 'shide-test-offset-' : 'shide-offset-') + day
+  const [preview, setPreview] = useState(null)
+  const framework = useMemo(() => readFramework(article), [article])
+  const content = useMemo(
+    () =>
+      framework
+        ? framework.flatMap((row) => row.cells)
+        : article.filter((line) => typeof line !== 'string' || !line.includes('PAGE  \\* MERGEFORMAT')),
+    [article, framework],
+  )
+  const key = (debug ? 'shide-test-offset-' : 'shide-offset-') + (framework ? 'framework-' : '') + day
   const [offset, setOffset] = useState(() => {
     try {
       return Number(sessionStorage.getItem(key)) || 0
@@ -167,7 +121,7 @@ export function Reader({ article, day, debug }) {
         if (measured?.width === rect.width && measured.height === rect.height) return
         if (!rect.width || rect.height < parseFloat(getComputedStyle(sample).lineHeight) + 1) return
         measured = rect
-        setPages(paginate(article, sample, rect.bottom - 1))
+        setPages(paginate(content, sample, rect, framework))
       })
     }
     function reflow() {
@@ -185,9 +139,8 @@ export function Reader({ article, day, debug }) {
       window.removeEventListener('resize', measure)
       document.fonts?.removeEventListener?.('loadingdone', reflow)
     }
-  }, [article])
-  function turn(by) {
-    const next = page + by
+  }, [content, framework])
+  function goTo(next) {
     if (!pages[next]) return
     const position = next ? pages[next - 1].end : 0
     setOffset(position)
@@ -199,6 +152,14 @@ export function Reader({ article, day, debug }) {
   }
   return (
     <>
+      {framework && (
+        <Framework
+          rows={framework}
+          title={article[0]}
+          cell={pages[page]?.cell ?? 0}
+          onChange={(cell) => goTo(pages.findIndex((p) => p.cell === cell))}
+        />
+      )}
       <div
         className="sd-reader"
         ref={frame}
@@ -207,29 +168,32 @@ export function Reader({ article, day, debug }) {
         }}
         onTouchEnd={(e) => {
           const dx = e.changedTouches[0].clientX - start.current
-          if (Math.abs(dx) > 45) turn(dx < 0 ? 1 : -1)
+          if (Math.abs(dx) > 45) goTo(page + (dx < 0 ? 1 : -1))
         }}
       >
         <div className="sd-text sd-probe" ref={probe} aria-hidden="true" />
         <article className="sd-text">
-          {pages[page]?.blocks.map(({ tag: Tag, text, continued }, i) => (
-            <Tag key={i} className={continued ? 'sd-continued' : undefined}>
-              {text}
-            </Tag>
-          ))}
+          {pages[page]?.blocks.map(({ tag: Tag, text, continued, photo }, i) =>
+            photo ? (
+              <NewsPhoto key={photo.image} photo={photo} onZoom={setPreview} />
+            ) : (
+              <Tag key={i} className={continued ? 'sd-continued' : undefined}>
+                {text}
+              </Tag>
+            ),
+          )}
         </article>
       </div>
       <nav className="sd-pages" aria-label="学习资料翻页">
-        <button disabled={!page} onClick={() => turn(-1)}>
+        <button disabled={!page} onClick={() => goTo(page - 1)}>
           ‹ 上一页
         </button>
-        <span aria-live="polite">
-          {pages.length ? `${page + 1} / ${pages.length}` : '排版中…'}
-        </span>
-        <button disabled={page >= pages.length - 1} onClick={() => turn(1)}>
+        <span aria-live="polite">{pages.length ? `${page + 1} / ${pages.length}` : '排版中…'}</span>
+        <button disabled={page >= pages.length - 1} onClick={() => goTo(page + 1)}>
           下一页 ›
         </button>
       </nav>
+      {preview && <PhotoViewer src={preview} onClose={() => setPreview(null)} />}
     </>
   )
 }

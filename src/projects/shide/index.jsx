@@ -5,6 +5,7 @@ import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
 import Study, { Reader } from './Study'
 import news from './news.json'
+import { NewsCard } from './NewsPhoto'
 import Registration from './Registration'
 import './style.css'
 
@@ -159,13 +160,7 @@ function Result({ data, onBack, article, onRead }) {
           返回首页
         </button>
       </section>
-      <button className="sd-news-card sd-paper" onClick={onRead}>
-        <span className="sd-news-label">AI辅助教学新闻</span>
-        <strong>{article.title}</strong>
-        <span className="sd-news-link">
-          阅读全文 <span aria-hidden="true">›</span>
-        </span>
-      </button>
+      <NewsCard article={article} onRead={onRead} />
     </div>
   )
 }
