@@ -265,43 +265,54 @@
   position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px;
   border-radius: 50%; color: #fff2cc; font: 26px/1 Arial, sans-serif;
 }
-.sd-register header button[aria-label="返回登记"] { left: 2px; right: auto; font-size: 34px; }
 .sd-register header button:active:not(:disabled) { transform: translateY(-48%); }
-.sd-register form, .sd-picker { padding: 18px clamp(16px, 5.6vw, 26px) 26px; }
+.sd-register form { padding: 18px clamp(16px, 5.6vw, 26px) 26px; }
 .sd-register form > p { font-size: clamp(12px, 3.4vw, 14px); line-height: 1.5; color: #895334; margin-bottom: 19px; }
 .sd-register label, .sd-unit {
   display: block; margin-top: 13px; font-size: 15px; line-height: 1.4;
   font-weight: 600; color: #722813; text-align: left;
 }
-.sd-register input, .sd-unit button {
+.sd-register input, .sd-unit-toggle {
   display: block; width: 100%; margin-top: 6px; background: #fffefa; color: #45261c;
   font-size: 16px; font-weight: 400; text-align: left; line-height: 1.35;
   border: 1px solid #e6bd8a; height: 46px; border-radius: 9px; padding: 0 12px;
 }
 .sd-register input:focus { outline: 2px solid #db752e; outline-offset: 1px; }
 .sd-register input::placeholder, .sd-unit span { color: #967958; }
-.sd-unit button { display: flex; align-items: center; justify-content: space-between; height: auto; min-height: 46px; }
-.sd-unit button::after { content: ""; flex: none; width: 8px; height: 8px; border: solid #b55a27; border-width: 0 2px 2px 0; transform: rotate(45deg); margin: 0 3px 4px 9px; }
+.sd-unit-toggle { display: flex; align-items: center; justify-content: space-between; height: auto; min-height: 46px; }
+.sd-unit-toggle::after { content: ""; flex: none; width: 8px; height: 8px; border: solid #b55a27; border-width: 0 2px 2px 0; transform: rotate(45deg); margin: 0 3px 4px 9px; }
 .sd-register-hint { min-height: 32px; padding-block: 6px; color: #bb1109; font-size: 13px; line-height: 20px; }
 .sd-register .sd-action { letter-spacing: .06em; height: 50px; }
-.sd-picker { padding-bottom: 12px; }
-.sd-picker input { margin: 0 0 8px; }
-.sd-choices { min-height: 230px; }
-.sd-choices button {
-  display: flex; width: 100%; align-items: center; justify-content: space-between; height: 46px;
-  border-bottom: 1px solid #f2e2ca; font-size: 16px; text-align: left;
+.sd-picker { position: relative; min-width: 0; margin-top: 6px; }
+.sd-picker .sd-unit-toggle { margin-top: 0; }
+.sd-unit-toggle[aria-expanded="true"] { background: #fff; border-color: #cf7629; color: transparent; }
+.sd-unit-toggle[aria-expanded="true"] span { visibility: hidden; }
+.sd-unit-toggle[aria-expanded="true"]::after { transform: rotate(225deg); margin-top: 8px; }
+.sd-register .sd-picker input {
+  position: absolute; top: 1px; left: 1px; width: calc(100% - 42px);
+  height: calc(100% - 2px); background: white; margin: 0; border: 0; outline: none;
 }
-.sd-choices button::after { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 1px solid #c98f5c; flex: none; }
-.sd-choices button[aria-pressed="true"] { color: var(--red); font-weight: bold; }
-.sd-choices button[aria-pressed="true"]::after { background: #c4180d; box-shadow: inset 0 0 0 3px #fff; border-color: #c4180d; }
-.sd-choices p { padding-top: 24px; color: #885126; }
-.sd-picker .sd-pages { margin: 0; border: none; }
+.sd-choices {
+  position: absolute; z-index: 1; top: calc(100% + 4px); left: 0; width: 100%;
+  max-height: 178px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  background: #fffdf7; border: 1px solid #e6bd8a; border-radius: 10px;
+  box-shadow: 0 6px 16px #72281333; font-weight: 400;
+}
+.sd-choices button {
+  display: flex; width: 100%; align-items: center; justify-content: space-between;
+  padding: 6px 12px; border-bottom: 1px solid #f2e2ca; font-size: 15px; text-align: left;
+}
+.sd-choices button:last-child { border-bottom: 0; }
+.sd-choices button[aria-pressed="true"] { color: var(--red); font-weight: bold; background: #ffefd9; }
+.sd-choices button[aria-pressed="true"]::after { content: "✓"; }
+.sd-choices p { padding: 12px; color: #885126; text-align: center; }
 .sd-compact .sd-register header { height: 44px; }
 .sd-compact .sd-register h2 { font-size: 19px; }
-.sd-compact .sd-register form, .sd-compact .sd-picker { padding: 6px 15px 10px; }
+.sd-compact .sd-register form { padding: 6px 15px 10px; }
 .sd-compact .sd-register form > p { display: none; }
 .sd-compact .sd-register label, .sd-compact .sd-unit { display: grid; align-items: center; grid-template-columns: 52px 1fr; margin: 4px 0 0; }
-.sd-compact .sd-register input, .sd-compact .sd-unit button { height: 40px; min-height: 40px; min-width: 0; padding: 0 7px; margin: 0; }
+.sd-compact .sd-register label input, .sd-compact .sd-unit-toggle { height: 40px; min-height: 40px; min-width: 0; padding: 0 7px; margin: 0; }
 .sd-compact .sd-register-hint { min-height: 10px; padding: 3px 0; }
 .sd-compact .sd-register .sd-action { height: 44px; }
-.sd-compact .sd-choices { min-height: 92px; }
+.sd-compact .sd-picker { margin: 0; }
+.sd-compact .sd-choices { left: -52px; width: calc(100% + 52px); max-height: 90px; }

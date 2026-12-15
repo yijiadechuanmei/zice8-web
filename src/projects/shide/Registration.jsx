@@ -1,45 +1,90 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-function SchoolPicker({ schools, value, onChoose, compact }) {
+function SchoolPicker({ schools, value, onChoose, disabled }) {
+  const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [first, setFirst] = useState(Math.max(0, schools.indexOf(value)))
+  const picker = useRef(null)
+  const list = useRef(null)
   const results = schools.filter((name) => name.includes(query.trim()))
-  const size = compact ? 2 : 5
-  const page = Math.floor(first / size)
-  const pages = Math.ceil(results.length / size)
+
+  useEffect(() => {
+    if (!open) return
+    const selected = list.current.querySelector('[aria-pressed="true"]')
+    if (selected) list.current.scrollTop = selected.offsetTop
+    function dismiss(e) {
+      if (!picker.current.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
+    }
+  }, [open])
+
   return (
-    <div className="sd-picker">
-      <input
-        aria-label="搜索单位"
-        type="search"
-        placeholder="输入单位名称或关键词"
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value)
-          setFirst(0)
+    <div className="sd-unit">
+      单位
+      <div
+        className="sd-picker"
+        ref={picker}
+        onKeyDown={(e) => {
+          if (open && e.key === 'Escape') {
+            e.stopPropagation()
+            setOpen(false)
+          }
         }}
-      />
-      <div className="sd-choices">
-        {results.slice(page * size, (page + 1) * size).map((name) => (
-          <button key={name} aria-pressed={name === value} onClick={() => onChoose(name)}>
-            {name}
-          </button>
-        ))}
-        {!results.length && <p role="status">未找到单位，请换个关键词</p>}
+      >
+        <button
+          className="sd-unit-toggle"
+          type="button"
+          aria-label={open ? '收起单位列表' : '选择单位' + value}
+          aria-expanded={open}
+          disabled={disabled}
+          onClick={() => {
+            setQuery('')
+            setOpen(!open)
+          }}
+        >
+          {value || <span>请选择所在单位</span>}
+        </button>
+        {open && (
+          <>
+            <input
+              type="search"
+              aria-label="搜索单位"
+              placeholder="输入关键词搜索单位"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                list.current.scrollTop = 0
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  e.currentTarget.blur()
+                }
+              }}
+            />
+            <div className="sd-choices" ref={list} role="group" aria-label="单位列表">
+              {results.map((name) => (
+                <button
+                  type="button"
+                  key={name}
+                  aria-pressed={name === value}
+                  onClick={() => {
+                    onChoose(name)
+                    setOpen(false)
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+              {!results.length && <p role="status">未找到单位，请换个关键词</p>}
+            </div>
+          </>
+        )}
       </div>
-      {!!pages && (
-        <nav className="sd-pages" aria-label="单位名单翻页">
-          <button disabled={!page} onClick={() => setFirst((page - 1) * size)}>
-            ‹ 上一页
-          </button>
-          <span aria-live="polite">
-            {page + 1} / {pages}
-          </span>
-          <button disabled={page + 1 >= pages} onClick={() => setFirst((page + 1) * size)}>
-            下一页 ›
-          </button>
-        </nav>
-      )}
     </div>
   )
 }
@@ -49,7 +94,6 @@ export default function Registration({ schools, action, busy, error, onConfirm, 
   const [school, setSchool] = useState('')
   const [phone, setPhone] = useState('')
   const [hint, setHint] = useState('')
-  const [choosing, setChoosing] = useState(false)
   const [viewport, setViewport] = useState(null)
   // Keep the active fields in view when WeChat overlays the software keyboard.
   useEffect(() => {
@@ -76,8 +120,7 @@ export default function Registration({ schools, action, busy, error, onConfirm, 
     onConfirm({ name: name.trim(), school, phone: phone.trim() })
   }
   function close() {
-    if (choosing) setChoosing(false)
-    else if (!busy) onClose()
+    if (!busy) onClose()
   }
   return (
     <div className={'sd-register-mask' + (compact ? ' sd-compact' : '')} style={viewport}>
@@ -91,66 +134,51 @@ export default function Registration({ schools, action, busy, error, onConfirm, 
         }}
       >
         <header>
-          <h2 id="sd-register-title">{choosing ? '选择单位' : '参与信息登记'}</h2>
-          <button autoFocus aria-label={choosing ? '返回登记' : '关闭登记'} disabled={busy} onClick={close}>
-            {choosing ? '‹' : '×'}
+          <h2 id="sd-register-title">参与信息登记</h2>
+          <button autoFocus aria-label="关闭登记" disabled={busy} onClick={close}>
+            ×
           </button>
         </header>
-        {choosing ? (
+        <form onSubmit={submit} onChange={() => setHint('')}>
+          <p>信息仅需填写一次，用于本次活动成绩统计</p>
+          <label>
+            姓名
+            <input
+              autoComplete="name"
+              value={name}
+              maxLength={40}
+              placeholder="请输入姓名"
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
           <SchoolPicker
             schools={schools}
             value={school}
-            compact={compact}
+            disabled={busy}
             onChoose={(item) => {
               setSchool(item)
               setHint('')
-              setChoosing(false)
             }}
           />
-        ) : (
-          <form onSubmit={submit} onChange={() => setHint('')}>
-            <p>信息仅需填写一次，用于本次活动成绩统计</p>
-            <label>
-              姓名
-              <input
-                autoComplete="name"
-                value={name}
-                maxLength={40}
-                placeholder="请输入姓名"
-                onChange={(e) => setName(e.target.value)}
-              />
-            </label>
-            <div className="sd-unit">
-              单位
-              <button
-                type="button"
-                aria-label={'选择单位' + school}
-                disabled={busy}
-                onClick={() => setChoosing(true)}
-              >
-                {school || <span>请选择所在单位</span>}
-              </button>
-            </div>
-            <label>
-              手机号
-              <input
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                value={phone}
-                maxLength={11}
-                placeholder="请输入 11 位手机号"
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </label>
-            <div className="sd-register-hint" role="alert">
-              {hint || error}
-            </div>
-            <button className="sd-red sd-action" disabled={busy}>
-              {busy ? '提交中…' : action === 'study' ? '确认并开始学习' : '确认并继续'}
-            </button>
-          </form>
-        )}
+          <label>
+            手机号
+            <input
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              value={phone}
+              maxLength={11}
+              placeholder="请输入 11 位手机号"
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </label>
+          <div className="sd-register-hint" role="alert">
+            {hint || error}
+          </div>
+          <button className="sd-red sd-action" disabled={busy}>
+            {busy ? '提交中…' : action === 'study' ? '确认并开始学习' : '确认并继续'}
+          </button>
+        </form>
       </section>
     </div>
   )
