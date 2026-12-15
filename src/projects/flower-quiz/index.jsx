@@ -196,6 +196,13 @@ export default function FlowerQuiz({ routeParams }) {
   useWechatShare(key, share, onShare)
 
   useEffect(() => {
+    // Start decoding during the image-only intro, before the first result heading.
+    document.fonts?.load('700 1em "Flower Quiz Serif"').catch(() => {
+      // The system serif fallback keeps the quiz usable on a failed download.
+    })
+  }, [])
+
+  useEffect(() => {
     let live = true
     request('/activities/' + encodeURIComponent(key) + '/public-config', {
       skipAuth: true,

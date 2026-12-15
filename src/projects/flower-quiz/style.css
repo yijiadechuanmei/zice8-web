@@ -1,3 +1,12 @@
+/* 思源宋体 CN Bold 标题与奖品名子集，字体元数据内含 SIL OFL 1.1。 */
+@font-face {
+  font-family: 'Flower Quiz Serif';
+  src: url('./flower-serif-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 .fq-screen,
 .fq-frame {
   width: 100%;
@@ -76,7 +85,7 @@ button.fq-layer {
 .fq-congrats,
 .fq-voucher h2,
 .fq-guide h2 {
-  font-family: 'Songti SC', 'Noto Serif CJK SC', 'STSong', serif;
+  font-family: 'Flower Quiz Serif', 'Songti SC', 'Noto Serif CJK SC', 'STSong', serif;
   font-weight: 700;
 }
 .fq-loading {
@@ -235,6 +244,7 @@ button.fq-layer {
 }
 .fq-congrats strong {
   display: block;
+  font-weight: inherit;
   font-size: 22px;
   line-height: 25px;
   word-break: break-all;
