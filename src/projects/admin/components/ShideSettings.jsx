@@ -4,34 +4,14 @@ import { adminRequest } from '../api'
 
 const scopes = { debug: '仅测试数据', formal: '仅正式数据', all: '正式和测试数据' }
 
-export default function ShideSettings({ activity, initialIds }) {
-  const [ids, setIds] = useState(initialIds.join('、'))
+export default function ShideSettings({ activity }) {
   const [userId, setUserId] = useState('')
   const [scope, setScope] = useState('debug')
   const [target, setTarget] = useState(null)
-  const [saving, setSaving] = useState(false)
   const [clearing, setClearing] = useState(false)
   const base = '/admin/activities/' + encodeURIComponent(activity.activityKey) + '/shide'
   const link = window.location.origin + '/shide/' + encodeURIComponent(activity.activityKey) + '?debug'
   const valid = (id) => /^[1-9]\d{0,18}$/.test(id) && BigInt(id) <= 9223372036854775807n
-
-  async function save() {
-    const testUserIds = [...new Set(ids.split(/[\s,，、]+/).filter(Boolean))]
-    if (!testUserIds.every(valid)) return message.warning('请输入有效的微信用户 ID')
-    setSaving(true)
-    try {
-      const result = await adminRequest(base + '/test-users', {
-        method: 'POST',
-        body: JSON.stringify({ testUserIds }),
-      })
-      setIds(result.testUserIds.join('、'))
-      message.success('测试名单已保存')
-    } catch (e) {
-      message.error(e.message)
-    } finally {
-      setSaving(false)
-    }
-  }
 
   async function clear() {
     if (!target || clearing) return
@@ -60,30 +40,19 @@ export default function ShideSettings({ activity, initialIds }) {
 
   return (
     <>
-      <Card size="small" title="日期调试与测试人员">
+      <Card size="small" title="日期调试">
         <Space direction="vertical" style={{ width: '100%' }}>
           <Typography.Text copyable={{ text: link }}>{link}</Typography.Text>
           <Typography.Text type="secondary">
-            名单内的微信用户可切换日期、跳过计时和测试答题。测试不计入正式成绩和概览。用逗号或换行分隔
-            ID，清空后保存可关闭测试。
+            所有通过微信登录的活动用户均可使用此链接切换日期、跳过计时并测试答题。登记信息和成绩与正式活动分开保存，测试数据不计入正式统计。
           </Typography.Text>
-          <Input.TextArea
-            aria-label="测试人员 ID"
-            value={ids}
-            rows={2}
-            disabled={saving}
-            onChange={(e) => setIds(e.target.value)}
-          />
-          <Button type="primary" onClick={save} loading={saving}>
-            保存测试名单
-          </Button>
         </Space>
       </Card>
       <Card size="small" title="按微信用户 ID 清除活动数据">
         <Space direction="vertical">
           <Typography.Text type="secondary">
             可在数据表中查询微信用户
-            ID。清除所选范围内全部日期的学习进度、抽题、答卷和积分，保留微信账号、测试名单、访问统计和其他活动数据。
+            ID。清除所选范围内的登记信息、全部日期的学习进度、抽题、答卷和积分，保留微信账号、访问统计和其他活动数据。
           </Typography.Text>
           <Space wrap>
             <Input
@@ -123,7 +92,7 @@ export default function ShideSettings({ activity, initialIds }) {
         <p>
           微信用户 ID <strong>{target?.userId}</strong>
         </p>
-        <Typography.Text type="danger">{scopes[target?.scope]}，清除后不可恢复。</Typography.Text>
+        <Typography.Text type="danger">{scopes[target?.scope]}，含登记信息，清除后不可恢复。</Typography.Text>
       </Modal>
     </>
   )

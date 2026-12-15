@@ -4,6 +4,7 @@ import { request } from '../../shared/api/request'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
 import Study from './Study'
+import Registration from './Registration'
 import './style.css'
 
 const title = '以学笃行强师德 理念先进正师风'
@@ -44,8 +45,9 @@ function Home({ data, notice, busy, onStudy, onQuiz }) {
       <div
         className="sd-foot"
         role="img"
-        aria-label="答题时间 2026年12月18日到12月27日，主办单位 津南区教育工会"
+        aria-label="学习答题时间 2026年12月18日到12月27日，主办单位 津南区教育工会"
       >
+        <strong>学习答题时间</strong>
         <span>2026年12月18日—27日 · 津南区教育工会</span>
       </div>
     </div>
@@ -175,6 +177,7 @@ function Activity({ routeParams, testDay, changeDay }) {
   const [config, setConfig] = useState(null)
   const [data, setData] = useState(null)
   const [screen, setScreen] = useState('home')
+  const [registerFor, setRegisterFor] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState({})
@@ -252,15 +255,20 @@ function Activity({ routeParams, testDay, changeDay }) {
     setScreen('home')
     setError('')
   }
-  async function open(action, answers) {
+  async function open(action, answers, profile) {
     if (pending.current || blockedMessage) return
     if (!data) {
       if (error) window.location.reload()
       return
     }
     if (data.status !== 'active') return setError(closed[data.status])
+    if (data.registered === false && !profile && (action === 'study' || action === 'quiz')) {
+      setError('')
+      setRegisterFor(data.studied < data.requiredMs ? 'study' : action)
+      return
+    }
     if (action === 'quiz') {
-      if (data.score != null) return setScreen('result')
+      if (data.score != null && !profile) return setScreen('result')
       if (data.studied < data.requiredMs) return setError('请先完成今日 5 分钟学习')
     }
     pending.current = true
@@ -269,8 +277,9 @@ function Activity({ routeParams, testDay, changeDay }) {
     try {
       const result = await request(path + '/' + action, {
         method: 'POST',
-        body: JSON.stringify({ day: data.day, answers }),
+        body: JSON.stringify({ day: data.day, answers, profile }),
       })
+      setRegisterFor('')
       if (action === 'skip') {
         progress(result)
         return
@@ -287,7 +296,7 @@ function Activity({ routeParams, testDay, changeDay }) {
   const quiz = () => open('quiz')
   return (
     <main className="sd-shell">
-      <div className="sd-canvas">
+      <div className="sd-canvas" inert={!!registerFor}>
         <div className={'sd-stage ' + (screen === 'home' ? '' : 'sd-inner sd-' + screen + '-stage')}>
           {testDay && data && screen === 'home' && (
             <label className="sd-debug">
@@ -338,7 +347,7 @@ function Activity({ routeParams, testDay, changeDay }) {
             />
           )}
           {screen === 'result' && <Result data={data} onBack={() => back()} />}
-          {error && data && (
+          {error && data && !registerFor && (
             <div className="sd-shade" onClick={() => setError('')}>
               <div
                 className="sd-dialog"
@@ -355,6 +364,19 @@ function Activity({ routeParams, testDay, changeDay }) {
           )}
         </div>
       </div>
+      {registerFor && (
+        <Registration
+          schools={data.schools}
+          action={registerFor}
+          busy={busy}
+          error={error}
+          onConfirm={(profile) => open(registerFor, undefined, profile)}
+          onClose={() => {
+            setRegisterFor('')
+            setError('')
+          }}
+        />
+      )}
     </main>
   )
 }

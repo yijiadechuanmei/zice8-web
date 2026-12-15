@@ -962,7 +962,7 @@ function getNanhaiStatusOptions(viewKey) {
 }
 
 function getKeywordPlaceholder(activity, viewKey) {
-  if (activity.type === 'shide') return '搜索微信用户 ID / 昵称'
+  if (activity.type === 'shide') return '搜索姓名 / 单位 / 手机号 / ID / 昵称'
   if (activity.type === 'appointment') {
     return viewKey === 'appointment_bookings'
       ? '搜索房号 / 姓名 / 手机号'
