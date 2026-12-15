@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import DatePicker from 'antd-mobile/es/components/date-picker'
 import { createPortal } from 'react-dom'
 import { request } from '../../shared/api/request'
@@ -243,6 +250,10 @@ export default function FlowerQuiz({ routeParams }) {
   const [overlay, setOverlay] = useState('')
   const [rotation, setRotation] = useState(0)
   const [shareStatus, setShareStatus] = useState('')
+  const [shareCode, setShareCode] = useState('')
+  const [incomingInvite] = useState(() =>
+    new URLSearchParams(location.search).get('invite'),
+  )
   const pending = useRef(false)
   const { authReady, blockedMessage, reauth } = useWechatAuth(key, config, {
     blockSnapshotUser: true,
@@ -259,12 +270,17 @@ export default function FlowerQuiz({ routeParams }) {
         ? '活动已结束'
         : ''
   const inviteCode = data?.inviteCode
+  const linkCode = shareCode || inviteCode
   const share = useMemo(() => {
-    if (!config || !inviteCode) return null
+    if (!config || !linkCode) return null
     const link = new URL(window.location.pathname, window.location.origin)
-    link.searchParams.set('invite', inviteCode)
+    link.searchParams.set('invite', linkCode)
     return { ...config, shareLink: link.href }
-  }, [config, inviteCode])
+  }, [config, linkCode])
+  useLayoutEffect(() => {
+    if (share && window.location.href !== share.shareLink)
+      window.history.replaceState(window.history.state, '', share.shareLink)
+  }, [share])
   const onShare = useCallback((s) => {
     if (s.wxConfigStatus) setShareStatus(s.wxConfigStatus)
   }, [])
@@ -295,9 +311,18 @@ export default function FlowerQuiz({ routeParams }) {
   useEffect(() => {
     if (!authReady) return
     let live = true
-    request(path)
+    request(path + '/enter', {
+      method: 'POST',
+      body: JSON.stringify({ invite: incomingInvite }),
+    })
+      .catch((e) => {
+        // Older API builds only provide a link after submission.
+        if (e.status === 404) return request(path)
+        throw e
+      })
       .then((d) => {
         if (!live) return
+        setShareCode(d.shareCode || d.inviteCode || '')
         setData(d)
         if (d.flower) setPage(d.prize ? 'prizes' : 'result')
       })
@@ -307,7 +332,7 @@ export default function FlowerQuiz({ routeParams }) {
     return () => {
       live = false
     }
-  }, [authReady, path, reauth])
+  }, [authReady, path, reauth, incomingInvite])
   useEffect(() => {
     if (authReady)
       trackPageView(key, '/flower-quiz', { activityType: 'flower_quiz' })
@@ -321,10 +346,9 @@ export default function FlowerQuiz({ routeParams }) {
         .then((d) => {
           if (!live || pending.current) return
           if (inviteCode && !d.inviteCode) {
-            setOverlay('')
-            setAnswers([])
-            setIndex(0)
-            setPage('home')
+            // An admin cleared the participant, invalidating the previous share link.
+            window.location.replace(window.location.pathname)
+            return
           } else if (!inviteCode && d.flower) {
             setPage(d.prize ? 'prizes' : 'result')
           } else if (!d.flower && d.config.phase !== 'active') {
@@ -430,7 +454,7 @@ export default function FlowerQuiz({ routeParams }) {
     }
     send('submit', {
       answers,
-      invite: new URLSearchParams(window.location.search).get('invite'),
+      invite: incomingInvite,
     })
   }
   const q = data?.questions?.[index]
@@ -611,30 +635,11 @@ export default function FlowerQuiz({ routeParams }) {
                 测出你的花语人格，邀请好友来认领自己的那朵
               </p>
               <div className="fq-rules">
+                <p>（好友完成测试）</p>
                 <p>
-                  {prize
-                    ? '让好友也找到自己的花语人格'
-                    : '每位好友首次完成测试'}
-                </p>
-                <p>
-                  {prize ? (
-                    '分享这份花开的喜悦'
-                  ) : (
-                    <>
-                      你将获得 <b>1</b> 次额外抽奖机会
-                    </>
-                  )}
+                  你们将各得<b>1次</b>格外抽奖机会
                 </p>
               </div>
-              <p className="fq-balance">
-                {prize
-                  ? '已中奖，每人限领一份'
-                  : '邀请奖励 ' +
-                    data.bonus +
-                    '/2 剩余 ' +
-                    data.remaining +
-                    ' 次抽奖机会'}
-              </p>
               <ImageLayer
                 file={base + 'share-share'}
                 x={140}
@@ -698,7 +703,10 @@ export default function FlowerQuiz({ routeParams }) {
               />
               <div className="fq-draw-actions">
                 {prize || !data.remaining ? (
-                  <button className="fq-pill" onClick={() => go(prize ? 'prizes' : 'share')}>
+                  <button
+                    className="fq-pill"
+                    onClick={() => go(prize ? 'prizes' : 'share')}
+                  >
                     {prize
                       ? '我的奖品'
                       : data.bonus < 2
