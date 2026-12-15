@@ -3,7 +3,8 @@ import { trackPageView } from '../../shared/analytics'
 import { request } from '../../shared/api/request'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
-import Study from './Study'
+import Study, { Reader } from './Study'
+import news from './news.json'
 import Registration from './Registration'
 import './style.css'
 
@@ -93,7 +94,12 @@ function Quiz({ testDay, questions, onBack, submit, busy, draft }) {
         </div>
         <div
           className={
-            'sd-body' + (question.title.length + question.options.join('').length > 100 ? ' sd-long' : '')
+            'sd-body' +
+            (question.title.length + question.options.join('').length > 100 ? ' sd-long' : '') +
+            (question.title.length > 110 ||
+            question.title.length + question.options.join('').length > 240
+              ? ' sd-dense'
+              : '')
           }
           key={index}
         >
@@ -134,24 +140,33 @@ function Quiz({ testDay, questions, onBack, submit, busy, draft }) {
   )
 }
 
-function Result({ data, onBack }) {
+function Result({ data, onBack, article, onRead }) {
   return (
-    <section className="sd-result sd-paper">
-      <div className="sd-medal" aria-hidden="true">
-        ★
-      </div>
-      <h1>{data.testUserId ? '12月' + data.day.slice(-2) + '日测试成绩' : '今日答题已完成'}</h1>
-      <p>答对 {data.score} 题，共 10 题</p>
-      <div className="sd-points">
-        <strong>{data.score}</strong> 积分
-      </div>
-      <p>
-        当前累计积分 <b>{data.total}</b>
-      </p>
-      <button className="sd-red sd-action" onClick={onBack}>
-        返回首页
+    <div className="sd-result-layout">
+      <section className="sd-result sd-paper">
+        <div className="sd-medal" aria-hidden="true">
+          ★
+        </div>
+        <h1>{data.testUserId ? '12月' + data.day.slice(-2) + '日测试成绩' : '今日答题已完成'}</h1>
+        <p>答对 {data.score} 题，共 10 题</p>
+        <div className="sd-points">
+          <strong>{data.score}</strong> 积分
+        </div>
+        <p>
+          当前累计积分 <b>{data.total}</b>
+        </p>
+        <button className="sd-red sd-action" onClick={onBack}>
+          返回首页
+        </button>
+      </section>
+      <button className="sd-news-card sd-paper" onClick={onRead}>
+        <span className="sd-news-label">AI辅助教学新闻</span>
+        <strong>{article.title}</strong>
+        <span className="sd-news-link">
+          阅读全文 <span aria-hidden="true">›</span>
+        </span>
       </button>
-    </section>
+    </div>
   )
 }
 
@@ -170,7 +185,9 @@ export default function Shide({ routeParams }) {
     window.history.replaceState(null, '', url)
     setTestDay(day)
   }
-  return <Activity key={testDay} routeParams={routeParams} testDay={testDay} changeDay={changeDay} />
+  return (
+    <Activity key={testDay} routeParams={routeParams} testDay={testDay} changeDay={changeDay} />
+  )
 }
 
 function Activity({ routeParams, testDay, changeDay }) {
@@ -183,8 +200,13 @@ function Activity({ routeParams, testDay, changeDay }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState({})
+  const [recommended, setRecommended] = useState(
+    () => news[Math.floor(Math.random() * news.length)],
+  )
   const pending = useRef(false)
-  const { authReady, blockedMessage, reauth } = useWechatAuth(key, config, { blockSnapshotUser: true })
+  const { authReady, blockedMessage, reauth } = useWechatAuth(key, config, {
+    blockSnapshotUser: true,
+  })
   useWechatShare(key, config)
 
   const handleError = useCallback(
@@ -201,10 +223,19 @@ function Activity({ routeParams, testDay, changeDay }) {
 
   useEffect(() => {
     let live = true
-    request('/activities/' + encodeURIComponent(key) + '/public-config', { skipAuth: true })
+    request('/activities/' + encodeURIComponent(key) + '/public-config', {
+      skipAuth: true,
+    })
       .then((c) => {
         if (!live) return
-        setConfig(testDay ? { ...c, shareLink: window.location.origin + window.location.pathname } : c)
+        setConfig(
+          testDay
+            ? {
+                ...c,
+                shareLink: window.location.origin + window.location.pathname,
+              }
+            : c,
+        )
       })
       .catch((e) => {
         if (live) handleError(e)
@@ -270,7 +301,10 @@ function Activity({ routeParams, testDay, changeDay }) {
       return
     }
     if (action === 'quiz') {
-      if (data.score != null && !profile) return setScreen('result')
+      if (data.score != null && !profile) {
+        setRecommended(news[Math.floor(Math.random() * news.length)])
+        return setScreen('result')
+      }
       if (data.studied < data.requiredMs) return setError('请先完成今日 5 分钟学习')
     }
     pending.current = true
@@ -287,6 +321,7 @@ function Activity({ routeParams, testDay, changeDay }) {
         return
       }
       setData((prev) => ({ ...result, testUserId: prev?.testUserId }))
+      if (result.score != null) setRecommended(news[Math.floor(Math.random() * news.length)])
       setScreen(action === 'study' ? 'study' : result.score != null ? 'result' : 'quiz')
     } catch (e) {
       handleError(e)
@@ -299,7 +334,9 @@ function Activity({ routeParams, testDay, changeDay }) {
   return (
     <main className="sd-shell">
       <div className="sd-canvas" inert={!!registerFor}>
-        <div className={'sd-stage ' + (screen === 'home' ? '' : 'sd-inner sd-' + screen + '-stage')}>
+        <div
+          className={'sd-stage ' + (screen === 'home' ? '' : 'sd-inner sd-' + screen + '-stage')}
+        >
           {testDay && data && screen === 'home' && (
             <label className="sd-debug">
               测试 · ID {data.testUserId}
@@ -348,7 +385,33 @@ function Activity({ routeParams, testDay, changeDay }) {
               draft={draft}
             />
           )}
-          {screen === 'result' && <Result data={data} onBack={() => back()} />}
+          {screen === 'result' && (
+            <Result
+              data={data}
+              article={recommended}
+              onBack={() => back()}
+              onRead={() => setScreen('news')}
+            />
+          )}
+          {screen === 'news' && (
+            <>
+              <header className="sd-heading sd-news-heading">
+                <button onClick={() => setScreen('result')}>‹ 成绩</button>
+                <h1>教学新闻</h1>
+                <span>延伸阅读</span>
+              </header>
+              <section className="sd-paper">
+                <Reader
+                  key={recommended.id}
+                  article={recommended.article}
+                  day={'news-' + recommended.id}
+                />
+                <button className="sd-red sd-action" onClick={() => setScreen('result')}>
+                  返回成绩
+                </button>
+              </section>
+            </>
+          )}
           {error && data && !registerFor && (
             <div className="sd-shade" onClick={() => setError('')}>
               <div

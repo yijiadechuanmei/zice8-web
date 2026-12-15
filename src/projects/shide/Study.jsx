@@ -140,7 +140,7 @@ function paginate(article, probe, bottom) {
   return pages
 }
 
-function Reader({ article, day, debug }) {
+export function Reader({ article, day, debug }) {
   const frame = useRef(null)
   const probe = useRef(null)
   const start = useRef(null)
