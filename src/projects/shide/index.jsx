@@ -42,14 +42,16 @@ function Home({ data, notice, busy, onStudy, onQuiz }) {
           <small>（当前积分：{data?.total ?? '—'}）</small>
         </button>
       </div>
-      <div
-        className="sd-foot"
-        role="img"
-        aria-label="学习答题时间 2026年12月18日到12月27日，主办单位 津南区教育工会"
-      >
-        <strong>学习答题时间</strong>
-        <span>2026年12月18日—27日 · 津南区教育工会</span>
-      </div>
+      <dl className="sd-foot">
+        <div>
+          <dt>学习答题时间</dt>
+          <dd>2026年12月18日—2026年12月27日</dd>
+        </div>
+        <div>
+          <dt>主办单位</dt>
+          <dd>津南区教育工会</dd>
+        </div>
+      </dl>
     </div>
   )
 }
