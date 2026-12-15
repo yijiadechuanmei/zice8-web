@@ -438,15 +438,15 @@ export default function FlowerQuiz({ routeParams }) {
   const prize = data?.prize
   const draw = () => {
     if (prize) {
-      go('prizes')
+      setError('您已中奖，每人限中1次')
+      return
+    }
+    if (!data.remaining) {
+      setError('抽奖次数已用完')
       return
     }
     if (closed) {
       setError(closed)
-      return
-    }
-    if (!data.remaining) {
-      go('share')
       return
     }
     if (!data.config.enabled) {
@@ -698,7 +698,7 @@ export default function FlowerQuiz({ routeParams }) {
               />
               <div className="fq-draw-actions">
                 {prize || !data.remaining ? (
-                  <button className="fq-pill" onClick={draw}>
+                  <button className="fq-pill" onClick={() => go(prize ? 'prizes' : 'share')}>
                     {prize
                       ? '我的奖品'
                       : data.bonus < 2
@@ -769,7 +769,7 @@ export default function FlowerQuiz({ routeParams }) {
       {error && (
         <button
           role="alert"
-          className="fq-toast"
+          className={'fq-toast' + (page === 'draw' ? ' fq-toast-center' : '')}
           onClick={() => (data ? setError('') : location.reload())}
         >
           {error}

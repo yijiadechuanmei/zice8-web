@@ -480,6 +480,13 @@ button.fq-layer {
   padding: 10px 20px;
   max-width: 90%;
 }
+.fq-toast-center {
+  top: 50%;
+  left: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  width: max-content;
+}
 .fq-mask {
   inset: 0;
   background: #17250fcc;
