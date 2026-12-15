@@ -212,7 +212,8 @@ button.fq-layer {
   transform-origin: 50% 50%;
 }
 .fq-draw-actions {
-  left: 244px;
+  left: 50%;
+  transform: translateX(-50%);
   top: 1129px;
   width: 270px;
   height: 80px;
