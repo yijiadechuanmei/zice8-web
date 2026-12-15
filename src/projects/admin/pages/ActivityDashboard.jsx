@@ -6,6 +6,7 @@ import { getCharts, getOverview, getSourceAccess } from '../api'
 import AppointmentBookingMatrix from '../components/AppointmentBookingMatrix'
 import TianfuReadingOverview from '../components/TianfuReadingOverview'
 import { getLvyuanAdminOverview } from '../lvyuanFruitfulApi'
+import { FlowerOverview } from '../components/FlowerAdmin'
 import PinganFamilyAdmin from '../components/PinganFamilyAdmin'
 
 const AdminChart = lazy(() => import('../components/charts/AdminChart'))
@@ -126,6 +127,13 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
 
   const metrics = useMemo(() => {
     const sourceOverview = sourceAccess?.overview || {}
+    if (activity.type === 'flower_quiz') return [
+      { label: 'PV', value: overview?.pv ?? 0, tooltip: pvHint },
+      { label: 'UV', value: overview?.uv ?? 0, tooltip: uvHint },
+      { label: '今日 PV', value: overview?.todayPv ?? 0 },
+      { label: '今日 UV', value: overview?.todayUv ?? 0 },
+      { label: '今日完成测试', value: overview?.todayParticipantCount ?? 0 },
+    ]
     if (isShide) return [
       { label: 'PV', value: overview?.pv ?? 0, tooltip: pvHint },
       { label: 'UV', value: overview?.uv ?? 0, tooltip: uvHint },
@@ -872,7 +880,18 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
         </Row>
       </Card> : null}
 
-      {compact || isTianfuReading ? null : (
+      {activity.type === 'flower_quiz' && <>
+        <FlowerOverview key={activity.activityKey} activity={activity} refreshNonce={refreshNonce} />
+        {!compact && <Row gutter={[16, 16]}>
+          <Col xs={24} xl={12}><ChartPanel title="近 7 天 PV/UV 趋势" description={charts?.access?.message}>
+            <LazyChart type="line" data={charts?.access?.pvUvTrend || []} series={[{ key: 'pv', name: 'PV' }, { key: 'uv', name: 'UV' }]} />
+          </ChartPanel></Col>
+          <Col xs={24} xl={12}><ChartPanel title="近 7 天完成测试人数">
+            <LazyChart type="bar" data={participantTrend} series={[{ key: 'participants', name: '完成测试' }]} />
+          </ChartPanel></Col>
+        </Row>}
+      </>}
+      {compact || isTianfuReading || activity.type === 'flower_quiz' ? null : (
         <>
           {isTjrcbPensionManual ? (
             <Row gutter={[16, 16]}>

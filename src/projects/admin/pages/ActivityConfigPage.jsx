@@ -43,6 +43,7 @@ import {
 } from '../api'
 import { LvyuanDataClearPanel } from '../components/LvyuanFruitfulAdmin'
 import CybersecurityChallengeAdmin from '../components/CybersecurityChallengeAdmin'
+import { FlowerSettings } from '../components/FlowerAdmin'
 import ShideSettings from '../components/ShideSettings'
 import TrafficQuizTestUsers from '../components/TrafficQuizTestUsers'
 import SafeDriverQuizSettings from '../components/SafeDriverQuizSettings'
@@ -1085,6 +1086,7 @@ export default function ActivityConfigPage({ activity }) {
       </div>
 
       <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        {activity.type === 'flower_quiz' && <FlowerSettings key={activity.activityKey} activity={activity} />}
         {activity.type === 'shide' && shideUsers?.key === activity.activityKey && (
           <ShideSettings key={activity.activityKey} activity={activity} initialIds={shideUsers.ids} />
         )}

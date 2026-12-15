@@ -9,6 +9,7 @@ import { LvyuanParticipantsPage } from '../components/LvyuanFruitfulAdmin'
 import SafeDriverQuizAdmin from '../components/SafeDriverQuizAdmin'
 import PinganFamilyAdmin from '../components/PinganFamilyAdmin'
 import TreeholeAdmin from '../components/TreeholeAdmin'
+import { FlowerRecords } from '../components/FlowerAdmin'
 import SwapPollAdmin from "../components/SwapPollAdmin";
 import WinterMeetAdmin from '../components/WinterMeetAdmin'
 
@@ -16,6 +17,7 @@ const pageSize = 20
 const emptyData = { columns: [], rows: [], pagination: { page: 1, pageSize, total: 0 } }
 
 export default function DataViewPage({ activity, phaseScope = 'all' }) {
+  if (activity.type === 'flower_quiz') return <FlowerRecords key={activity.activityKey} activity={activity} />
   if (activity.type === "swap_poll") return <SwapPollAdmin activity={activity} />
   if (activity.type === 'winter_meet') return <Tabs defaultActiveKey="works" items={[
     { key: 'works', label: '作品管理', children: <WinterMeetAdmin activity={activity} /> },
