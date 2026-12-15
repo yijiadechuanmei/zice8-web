@@ -407,7 +407,7 @@ export default function FlowerQuiz({ routeParams }) {
     if (pending.current) return
     pending.current = true
     setBusy(true)
-    setError(action === 'draw' && prize ? '您已中奖，每人限中1次' : '')
+    setError('')
     try {
       const response = await request(path + '/' + action, {
         method: 'POST',
@@ -731,14 +731,7 @@ export default function FlowerQuiz({ routeParams }) {
                   返回
                 </button>
               </div>
-              <p className="fq-count">
-                {prize
-                  ? '剩余 ' + data.remaining + ' 次 · 好友奖励 ' + data.bonus + ' 次 · 已中奖，不再派奖'
-                  : closed ||
-                    (!data.config.enabled
-                      ? '抽奖暂未开放 · 已保留 ' + data.remaining + ' 次机会'
-                      : '剩余 ' + data.remaining + ' 次抽奖机会')}
-              </p>
+              <p className="fq-count">剩余 {data.remaining} 次抽奖机会</p>
             </>
           )}
           {page === 'reserve' && (
