@@ -645,6 +645,7 @@ function ClearUser({ path, id, onDone, label = '删除' }) {
   )
 }
 const views = {
+  users: '用户数据',
   entries: '答题记录',
   visits: '访问记录',
   invites: '邀请明细',
@@ -665,6 +666,19 @@ const award = field('奖励邀请人', 'credited', (v) => (v ? '是' : '否'))
 const status = (r) =>
   r.redeemedAt ? '已领取' : r.reservedAt ? '已预约' : '待预约'
 const columnsByView = {
+  users: [
+    person,
+    field('微信昵称', 'nickname', (v) => v || '—', 155),
+    field('姓名', 'name', (v) => v || '—'),
+    field('手机号', 'phone', (v) => v || '—', 140),
+    stamp('进入时间', 'joinedAt'),
+    field('答题状态', 'completedAt', (v) => v ? '已完成' : '未完成'),
+    field('花型', 'flower', (v) => v || '—'),
+    field('好友奖励次数', 'bonus'),
+    field('已抽次数', 'used'),
+    field('当前可抽次数', 'remaining'),
+    gift,
+  ],
   visits: [
     person,
     field('访问时间（北京）', 'createdAt', undefined, 200),
@@ -747,7 +761,7 @@ async function download(path, filters) {
 }
 export function FlowerRecords({ activity }) {
   const path = pathFor(activity)
-  const [filters, setFilters] = useState({ view: 'entries' })
+  const [filters, setFilters] = useState({ view: 'users' })
   const [page, setPage] = useState(1)
   const [searchId, setSearchId] = useState('')
   const [version, setVersion] = useState(0)
@@ -776,7 +790,7 @@ export function FlowerRecords({ activity }) {
     }
   }
   const cols = columnsByView[view].slice()
-  if (summary?.canManage && ['entries', 'visits'].includes(view))
+  if (summary?.canManage && ['users', 'entries', 'visits'].includes(view))
     cols.push({
       title: '本活动数据',
       width: 108,
