@@ -259,7 +259,6 @@ export default function FlowerQuiz({ routeParams }) {
     blockSnapshotUser: true,
   })
   const dataReady = Boolean(data)
-  const hasPrize = Boolean(data?.prize)
   const phase = data?.config?.phase
   const startTime = data?.config?.startTime
   const endTime = data?.config?.endTime
@@ -365,7 +364,7 @@ export default function FlowerQuiz({ routeParams }) {
     const timer =
       page === 'prizes' ||
       page === 'voucher' ||
-      (!hasPrize && ['share', 'draw'].includes(page)) ||
+      ['share', 'draw'].includes(page) ||
       phase === 'not_started'
         ? setInterval(refresh, 15000)
         : undefined
@@ -387,7 +386,6 @@ export default function FlowerQuiz({ routeParams }) {
     path,
     busy,
     reauth,
-    hasPrize,
     dataReady,
     phase,
     startTime,
@@ -409,7 +407,7 @@ export default function FlowerQuiz({ routeParams }) {
     if (pending.current) return
     pending.current = true
     setBusy(true)
-    setError('')
+    setError(action === 'draw' && prize ? '您已中奖，每人限中1次' : '')
     try {
       const response = await request(path + '/' + action, {
         method: 'POST',
@@ -427,7 +425,7 @@ export default function FlowerQuiz({ routeParams }) {
           ),
         )
         setData(response.state)
-        if (response.state.prize)
+        if (response.state.prize && ![0, 5].includes(response.sector))
           go(response.state.prize.voucher ? 'prizes' : 'reserve')
         else setOverlay('miss')
       } else {
@@ -461,7 +459,7 @@ export default function FlowerQuiz({ routeParams }) {
   const result = results[data?.flower]
   const prize = data?.prize
   const draw = () => {
-    if (prize) {
+    if (prize && !data.remaining) {
       setError('您已中奖，每人限中1次')
       return
     }
@@ -702,7 +700,7 @@ export default function FlowerQuiz({ routeParams }) {
                 h={57}
               />
               <div className="fq-draw-actions">
-                {prize || !data.remaining ? (
+                {!data.remaining ? (
                   <button
                     className="fq-pill"
                     onClick={() => go(prize ? 'prizes' : 'share')}
@@ -735,7 +733,7 @@ export default function FlowerQuiz({ routeParams }) {
               </div>
               <p className="fq-count">
                 {prize
-                  ? '您已中奖，每人限中一次'
+                  ? '剩余 ' + data.remaining + ' 次 · 好友奖励 ' + data.bonus + ' 次 · 已中奖，不再派奖'
                   : closed ||
                     (!data.config.enabled
                       ? '抽奖暂未开放 · 已保留 ' + data.remaining + ' 次机会'
@@ -794,7 +792,7 @@ export default function FlowerQuiz({ routeParams }) {
                   ? '点击右上角「···」，选择「发送给朋友」'
                   : '长按复制下方专属链接，发送给朋友'}
               </p>
-              {!prize && <p>每位好友首次完成测试，奖励 1 次，最多 2 次。</p>}
+              <p>每位好友首次完成测试，奖励 1 次，最多 2 次。</p>
               <input
                 aria-label="邀请链接"
                 value={share.shareLink}

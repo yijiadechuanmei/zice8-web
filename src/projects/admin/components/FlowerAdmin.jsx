@@ -665,18 +665,22 @@ const source = field('邀请人 ID', 'inviterId')
 const award = field('奖励邀请人', 'credited', (v) => (v ? '是' : '否'))
 const status = (r) =>
   r.redeemedAt ? '已领取' : r.reservedAt ? '已预约' : '待预约'
+const drawColumns = [
+  field('累计获得', 'earned'),
+  field('好友奖励次数', 'bonus'),
+  field('已抽次数', 'used'),
+  field('当前可抽次数', 'remaining'),
+]
 const columnsByView = {
   users: [
     person,
+    ...drawColumns,
     field('微信昵称', 'nickname', (v) => v || '—', 155),
     field('姓名', 'name', (v) => v || '—'),
     field('手机号', 'phone', (v) => v || '—', 140),
     stamp('进入时间', 'joinedAt'),
     field('答题状态', 'completedAt', (v) => v ? '已完成' : '未完成'),
     field('花型', 'flower', (v) => v || '—'),
-    field('好友奖励次数', 'bonus'),
-    field('已抽次数', 'used'),
-    field('当前可抽次数', 'remaining'),
     gift,
   ],
   visits: [
@@ -689,14 +693,12 @@ const columnsByView = {
   entries: [
     person,
     stamp('交卷时间', 'createdAt'),
-    field('剩余抽奖次数', 'remaining'),
+    ...drawColumns,
     field('花型', 'flower'),
     ...[0, 1, 2].map((i) =>
       field('第' + (i + 1) + '题', ['answers', i], undefined, 220),
     ),
     source,
-    field('邀请奖励', 'bonus'),
-    field('已抽次数', 'used'),
     gift,
   ],
   invites: [
