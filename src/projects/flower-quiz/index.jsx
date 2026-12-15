@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import DatePicker from 'antd-mobile/es/components/date-picker'
+import { createPortal } from 'react-dom'
 import { request } from '../../shared/api/request'
 import { trackPageView } from '../../shared/analytics'
 import DesignStage from '../../shared/components/DesignStage'
@@ -46,6 +48,11 @@ function ImageLayer({
 function Reservation({ data, busy, onReserve, back, base }) {
   const { prize, config } = data
   const expired = config.start > config.end
+  const [visitDate, setVisitDate] = useState('')
+  const [dateOpen, setDateOpen] = useState(false)
+  const pickerHost = useRef(null)
+  const dateValue = (value) =>
+    new Date(...value.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0)))
   return (
     <>
       <ImageLayer
@@ -63,12 +70,27 @@ function Reservation({ data, busy, onReserve, back, base }) {
         className="fq-form"
         onSubmit={(e) => {
           e.preventDefault()
+          if (
+            !visitDate ||
+            visitDate < config.start ||
+            visitDate > config.end
+          ) {
+            setDateOpen(true)
+            return
+          }
           onReserve(Object.fromEntries(new FormData(e.currentTarget)))
         }}
       >
         <label>
           <span>姓名</span>
-          <input name="name" autoComplete="name" maxLength={40} required />
+          <input
+            name="name"
+            autoComplete="name"
+            maxLength={40}
+            placeholder="请输入姓名"
+            disabled={busy}
+            required
+          />
         </label>
         <label>
           <span>手机</span>
@@ -80,19 +102,41 @@ function Reservation({ data, busy, onReserve, back, base }) {
             maxLength={11}
             pattern="1[3-9][0-9]{9}"
             required
+            placeholder="请输入手机号"
+            disabled={busy}
           />
         </label>
-        <label>
-          <span>到访日期</span>
-          <input
-            name="visitDate"
-            type="date"
-            min={config.start}
-            max={config.end}
-            required
-            disabled={expired}
-          />
-        </label>
+        <div className="fq-date-field">
+          <span id="fq-date-label">到访日期</span>
+          <input name="visitDate" type="hidden" value={visitDate} />
+          <button
+            type="button"
+            className={
+              'fq-date-trigger' + (visitDate ? '' : ' fq-date-placeholder')
+            }
+            aria-labelledby="fq-date-label fq-date-value"
+            aria-haspopup="dialog"
+            aria-expanded={dateOpen}
+            disabled={busy || expired}
+            onClick={() => setDateOpen(true)}
+          >
+            <output id="fq-date-value">
+              {visitDate ? visitDate.replaceAll('-', ' / ') : '请选择日期'}
+            </output>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <rect x="3.5" y="5.5" width="17" height="15" rx="3" />
+              <path d="M7.5 3v5M16.5 3v5M4 11h16M8 15h3M13 15h3" />
+            </svg>
+          </button>
+        </div>
         <p>
           {expired
             ? '当前暂无可预约日期'
@@ -102,6 +146,37 @@ function Reservation({ data, busy, onReserve, back, base }) {
           <img src={base + 'reserve-reserve.png'} alt="预约到访" />
         </button>
       </form>
+      {createPortal(
+        <div className="fq-date-portal" ref={pickerHost} />,
+        document.body,
+      )}
+      {dateOpen && !expired && (
+        <DatePicker
+          className="fq-date-picker"
+          visible
+          title="选择到访日期"
+          cancelText="取消"
+          confirmText="确定"
+          precision="day"
+          min={dateValue(config.start)}
+          max={dateValue(config.end)}
+          defaultValue={dateValue(visitDate || config.start)}
+          getContainer={() => pickerHost.current}
+          renderLabel={(type, value) =>
+            value + ({ year: '年', month: '月', day: '日' }[type] || '')
+          }
+          onClose={() => setDateOpen(false)}
+          onConfirm={(date) => {
+            setVisitDate(
+              [
+                date.getFullYear(),
+                String(date.getMonth() + 1).padStart(2, '0'),
+                String(date.getDate()).padStart(2, '0'),
+              ].join('-'),
+            )
+          }}
+        />
+      )}
       <button className="fq-text fq-later" disabled={busy} onClick={back}>
         我的奖品
       </button>
