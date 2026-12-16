@@ -41,7 +41,6 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
   const [dataRefreshKey, setDataRefreshKey] = useState(0)
   const [sortField, setSortField] = useState('')
   const [sortOrder, setSortOrder] = useState('desc')
-  const [dataScope, setDataScope] = useState('formal')
   const [appointmentDate, setAppointmentDate] = useState('')
   const [appointmentSlot, setAppointmentSlot] = useState('')
   const [status, setStatus] = useState('')
@@ -64,7 +63,6 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
     setSchemaLoading(true)
     setError('')
     setViews([])
-    setDataScope('formal')
     setActiveViewKey('')
     setAppointmentDate('')
     setAppointmentSlot('')
@@ -105,7 +103,6 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
         sortOrder,
         date: appointmentDate,
         slot: appointmentSlot,
-        ...(activity.type === 'shide' ? { dataScope } : {}),
         status,
         phaseNo,
       })
@@ -121,7 +118,7 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
     return () => {
       alive = false
     }
-  }, [activity.activityKey, activity.type, activeViewKey, dataScope, appointmentDate, appointmentSlot, page, keyword, sortField, sortOrder, status, phaseNo, dataRefreshKey])
+  }, [activity.activityKey, activity.type, activeViewKey, appointmentDate, appointmentSlot, page, keyword, sortField, sortOrder, status, phaseNo, dataRefreshKey])
 
   useEffect(() => {
     setPage(1)
@@ -752,7 +749,6 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
         sortOrder,
         date: appointmentDate,
         slot: appointmentSlot,
-        ...(activity.type === 'shide' ? { dataScope } : {}),
         status,
         phaseNo,
         fields: exportableFieldKeys,
@@ -818,9 +814,6 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
                   style={{ width: 260 }}
                 />
                 {activity.type === 'shide' && <>
-                  <Select aria-label="数据范围" value={dataScope} style={{ width: 130 }}
-                    options={[{ value: 'formal', label: '正式数据' }, { value: 'debug', label: '测试数据' }]}
-                    onChange={value => { setDataScope(value); setData(emptyData); setPage(1) }} />
                   {activeViewKey === 'shide_daily' && <>
                     <Select aria-label="学习日期" value={appointmentDate} style={{ width: 130 }}
                       options={[{ value: '', label: '全部日期' }, ...Array.from({ length: 10 }, (_, i) => ({ value: '2026-12-' + (i + 18), label: '12月' + (i + 18) + '日' }))]}

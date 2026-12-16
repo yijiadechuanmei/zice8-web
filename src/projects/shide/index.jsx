@@ -58,7 +58,7 @@ function Home({ data, notice, busy, onStudy, onQuiz }) {
   )
 }
 
-function Quiz({ testDay, questions, onBack, submit, busy, draft }) {
+function Quiz({ questions, onBack, submit, busy, draft }) {
   const [index, setIndex] = useState(draft.index || 0)
   const [answers, setAnswers] = useState(draft.answers || Array(10).fill(''))
   const question = questions[index]
@@ -79,7 +79,7 @@ function Quiz({ testDay, questions, onBack, submit, busy, draft }) {
           ‹ 首页
         </button>
         <h1>每日答题</h1>
-        <span>{testDay ? '测试 12/' + testDay.slice(-2) : '每题 1 分'}</span>
+        <span>每题 1 分</span>
       </header>
       <section className="sd-paper sd-quiz">
         <div className="sd-status">
@@ -148,7 +148,7 @@ function Result({ data, onBack, article, onRead }) {
         <div className="sd-medal" aria-hidden="true">
           ★
         </div>
-        <h1>{data.testUserId ? '12月' + data.day.slice(-2) + '日测试成绩' : '今日答题已完成'}</h1>
+        <h1>今日答题已完成</h1>
         <p>答对 {data.score} 题，共 10 题</p>
         <div className="sd-points">
           <strong>{data.score}</strong> 积分
@@ -169,7 +169,7 @@ const days = Array.from({ length: 10 }, (_, index) => '2026-12-' + (18 + index))
 
 export default function Shide({ routeParams }) {
   const params = new URLSearchParams(window.location.search)
-  const [testDay, setTestDay] = useState(() => {
+  const [selectedDay, setSelectedDay] = useState(() => {
     if (!params.has('debug')) return ''
     const selected = params.get('day')
     return days.includes(selected) ? selected : days[0]
@@ -178,16 +178,16 @@ export default function Shide({ routeParams }) {
     const url = new URL(window.location.href)
     url.searchParams.set('day', day)
     window.history.replaceState(null, '', url)
-    setTestDay(day)
+    setSelectedDay(day)
   }
   return (
-    <Activity key={testDay} routeParams={routeParams} testDay={testDay} changeDay={changeDay} />
+    <Activity key={selectedDay} routeParams={routeParams} selectedDay={selectedDay} changeDay={changeDay} />
   )
 }
 
-function Activity({ routeParams, testDay, changeDay }) {
+function Activity({ routeParams, selectedDay, changeDay }) {
   const key = routeParams.activityKey
-  const path = '/shide/' + encodeURIComponent(key) + (testDay ? '/debug/' + testDay : '')
+  const path = '/shide/' + encodeURIComponent(key) + (selectedDay ? '/debug/' + selectedDay : '')
   const [config, setConfig] = useState(null)
   const [data, setData] = useState(null)
   const [screen, setScreen] = useState('home')
@@ -224,7 +224,7 @@ function Activity({ routeParams, testDay, changeDay }) {
       .then((c) => {
         if (!live) return
         setConfig(
-          testDay
+          selectedDay
             ? {
                 ...c,
                 shareLink: window.location.origin + window.location.pathname,
@@ -238,11 +238,11 @@ function Activity({ routeParams, testDay, changeDay }) {
     return () => {
       live = false
     }
-  }, [key, handleError, testDay])
+  }, [key, handleError, selectedDay])
 
   useEffect(() => {
     if (!authReady) return
-    if (!testDay) trackPageView(key, '/shide', { activityType: 'shide' })
+    trackPageView(key, '/shide', { activityType: 'shide' })
     let live = true
     request(path, { cache: 'no-store' })
       .then((d) => {
@@ -254,7 +254,7 @@ function Activity({ routeParams, testDay, changeDay }) {
     return () => {
       live = false
     }
-  }, [authReady, key, path, handleError, testDay])
+  }, [authReady, key, path, handleError, selectedDay])
 
   // Use the API's remaining time to Beijing midnight, including after backgrounding.
   const resetIn = data?.resetIn
@@ -311,11 +311,7 @@ function Activity({ routeParams, testDay, changeDay }) {
         body: JSON.stringify({ day: data.day, answers, profile }),
       })
       setRegisterFor('')
-      if (action === 'skip') {
-        progress(result)
-        return
-      }
-      setData((prev) => ({ ...result, testUserId: prev?.testUserId }))
+      setData(result)
       if (result.score != null) setRecommended(news[Math.floor(Math.random() * news.length)])
       setScreen(action === 'study' ? 'study' : result.score != null ? 'result' : 'quiz')
     } catch (e) {
@@ -332,12 +328,12 @@ function Activity({ routeParams, testDay, changeDay }) {
         <div
           className={'sd-stage ' + (screen === 'home' ? '' : 'sd-inner sd-' + screen + '-stage')}
         >
-          {testDay && data && screen === 'home' && (
-            <label className="sd-debug">
-              测试 · ID {data.testUserId}
+          {selectedDay && data && screen === 'home' && (
+            <label className="sd-date-select">
+              学习日期
               <select
-                aria-label="测试日期"
-                value={testDay}
+                aria-label="学习日期"
+                value={selectedDay}
                 disabled={busy}
                 onChange={(e) => changeDay(e.target.value)}
               >
@@ -362,7 +358,6 @@ function Activity({ routeParams, testDay, changeDay }) {
             <Study
               path={path}
               data={data}
-              skip={testDay ? () => open('skip') : null}
               onProgress={progress}
               onError={handleError}
               onBack={() => back()}
@@ -372,7 +367,6 @@ function Activity({ routeParams, testDay, changeDay }) {
           )}
           {screen === 'quiz' && (
             <Quiz
-              testDay={testDay}
               questions={data.questions}
               onBack={back}
               submit={(answers) => open('submit', answers)}

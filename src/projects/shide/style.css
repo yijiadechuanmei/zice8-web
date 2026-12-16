@@ -243,20 +243,20 @@
   .sd-body { animation: sd-enter .18s ease-out; }
 }
 @keyframes sd-enter { from { opacity: 0; transform: translateY(6px); } }
-.sd-debug {
+.sd-date-select {
   position: absolute; right: 4%; top: calc(3 * var(--u)); z-index: 3;
   display: flex; align-items: center; gap: 7px; padding-left: 10px;
   color: #fff1ba; background: #840000de; border: 1px solid #ffca72;
   border-radius: 12px; font-size: 13px; font-weight: 600;
 }
-.sd-debug select {
+.sd-date-select select {
   font: inherit; height: 44px; color: #871408; background: #ffedb8;
   border: 0; border-radius: 10px; padding: 0 6px;
 }
 
 .sd-entry p { max-width: 96%; text-align: center; overflow-wrap: anywhere; }
-.sd-debug { max-width: 69%; }
-.sd-debug select { flex: none; }
+.sd-date-select { max-width: 69%; }
+.sd-date-select select { flex: none; }
 
 .sd-register-mask {
   position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 6;

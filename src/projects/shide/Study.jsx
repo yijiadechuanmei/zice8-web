@@ -85,7 +85,7 @@ function useStudyTime(path, data, onProgress, onError) {
   return { display: ready ? requiredMs : display, offline, flush }
 }
 
-export function Reader({ article, day, debug }) {
+export function Reader({ article, day }) {
   const frame = useRef(null)
   const probe = useRef(null)
   const start = useRef(null)
@@ -98,7 +98,7 @@ export function Reader({ article, day, debug }) {
         : article.filter((line) => typeof line !== 'string' || !line.includes('PAGE  \\* MERGEFORMAT')),
     [article, framework],
   )
-  const key = (debug ? 'shide-test-offset-' : 'shide-offset-') + (framework ? 'framework-' : '') + day
+  const key = 'shide-offset-' + (framework ? 'framework-' : '') + day
   const [offset, setOffset] = useState(() => {
     try {
       return Number(sessionStorage.getItem(key)) || 0
@@ -198,7 +198,7 @@ export function Reader({ article, day, debug }) {
   )
 }
 
-export default function Study({ path, data, skip, onProgress, onError, onBack, onQuiz, busy }) {
+export default function Study({ path, data, onProgress, onError, onBack, onQuiz, busy }) {
   const { display, offline, flush } = useStudyTime(path, data, onProgress, onError)
   const ready = data.studied >= data.requiredMs
   return (
@@ -213,7 +213,7 @@ export default function Study({ path, data, skip, onProgress, onError, onBack, o
         >
           ‹ 首页
         </button>
-        <h1>{skip ? '测试学习' : '今日学习'}</h1>
+        <h1>今日学习</h1>
         <span>12月{data.day.slice(-2)}日</span>
       </header>
       <section className="sd-paper">
@@ -226,19 +226,17 @@ export default function Study({ path, data, skip, onProgress, onError, onBack, o
         <div className="sd-track">
           <div style={{ width: (display * 100) / data.requiredMs + '%' }} />
         </div>
-        <Reader article={data.article} day={data.day} debug={!!skip} />
+        <Reader article={data.article} day={data.day} />
         <button
           className="sd-red sd-action"
-          disabled={(!ready && !skip) || busy}
-          onClick={ready ? onQuiz : skip}
+          disabled={!ready || busy}
+          onClick={onQuiz}
         >
           {ready
             ? data.score == null
               ? '开始答题'
               : '查看今日成绩'
-            : skip
-              ? '测试 · 跳过学习计时'
-              : '学习满 5 分钟后可答题'}
+            : '学习满 5 分钟后可答题'}
         </button>
       </section>
     </>
