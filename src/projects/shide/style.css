@@ -166,7 +166,10 @@
 .sd-pages button:disabled { color: #bba58c; }
 .sd-action { width: 100%; height: clamp(46px, 6.5vh, 58px); flex: none; font-size: 19px; }
 .sd-action:disabled { background: #f0dcc0; border-color: #e9c99a; color: #916545; text-shadow: none; box-shadow: none; font-size: 16px; }
-.sd-body { flex: 1; min-height: 0; }
+.sd-body {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  touch-action: pan-y; -webkit-overflow-scrolling: touch;
+}
 .sd-body h2 { font-size: clamp(17px, calc(4.65 * var(--u)), 21px); line-height: 1.64; font-weight: 600; white-space: pre-line; margin: 6px 0 calc(4 * var(--u)); }
 .sd-options { display: grid; gap: calc(2.8 * var(--u)); }
 .sd-pairs { grid-template-columns: 1fr 1fr; }
