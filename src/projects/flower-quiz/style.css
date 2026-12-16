@@ -498,6 +498,52 @@ button.fq-layer {
   display: grid;
   place-items: center;
 }
+.fq-share-mask {
+  display: block;
+  cursor: pointer;
+}
+.fq-share-tip {
+  position: absolute;
+  top: max(24px, env(safe-area-inset-top));
+  right: max(24px, calc((100vw - 460px) / 2 + 24px));
+  display: grid;
+  gap: 7px;
+  min-width: 190px;
+  padding: 16px 20px;
+  color: #fff;
+  text-align: center;
+  border: 1px solid #ffffffa8;
+  border-radius: 14px;
+  background: #26351de8;
+  box-shadow: 0 5px 24px #0004;
+  pointer-events: none;
+}
+.fq-share-tip::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  right: 20px;
+  width: 16px;
+  height: 16px;
+  background: #26351d;
+  border-top: 1px solid #ffffffa8;
+  border-left: 1px solid #ffffffa8;
+  transform: rotate(45deg);
+}
+.fq-share-tip-dots {
+  justify-self: end;
+  font-size: 31px;
+  line-height: 24px;
+  letter-spacing: 4px;
+}
+.fq-share-tip strong {
+  font-size: 19px;
+}
+.fq-share-tip small {
+  margin-top: 4px;
+  color: #d4e0c5;
+  font-size: 12px;
+}
 .fq-guide {
   padding: 25px 18px 18px;
   width: min(90%, 360px);

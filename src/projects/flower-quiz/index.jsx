@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -249,7 +248,6 @@ export default function FlowerQuiz({ routeParams }) {
   const [busy, setBusy] = useState(false)
   const [overlay, setOverlay] = useState('')
   const [rotation, setRotation] = useState(0)
-  const [shareStatus, setShareStatus] = useState('')
   const [shareCode, setShareCode] = useState('')
   const [incomingInvite] = useState(() =>
     new URLSearchParams(location.search).get('invite'),
@@ -280,10 +278,7 @@ export default function FlowerQuiz({ routeParams }) {
     if (share && window.location.href !== share.shareLink)
       window.history.replaceState(window.history.state, '', share.shareLink)
   }, [share])
-  const onShare = useCallback((s) => {
-    if (s.wxConfigStatus) setShareStatus(s.wxConfigStatus)
-  }, [])
-  useWechatShare(key, share, onShare)
+  useWechatShare(key, share)
 
   useEffect(() => {
     // Start decoding during the image-only intro, before the first result heading.
@@ -397,6 +392,15 @@ export default function FlowerQuiz({ routeParams }) {
     const timer = setTimeout(() => setError(''), 3200)
     return () => clearTimeout(timer)
   }, [error, data])
+
+  useEffect(() => {
+    if (overlay !== 'result-share') return
+    const timer = setTimeout(() => {
+      setOverlay('')
+      setPage('draw')
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [overlay])
 
   function go(next) {
     setError('')
@@ -618,7 +622,7 @@ export default function FlowerQuiz({ routeParams }) {
               </div>
               <button
                 className="fq-pill fq-continue"
-                onClick={() => go('share')}
+                onClick={() => setOverlay('result-share')}
               >
                 分享与抽奖
               </button>
@@ -776,39 +780,20 @@ export default function FlowerQuiz({ routeParams }) {
         </button>
       )}
       {overlay && (
-        <div className="fq-mask" role="dialog" aria-modal="true">
-          {overlay === 'share' ? (
-            <div className="fq-guide">
-              <h2>邀请好友一起测</h2>
-              <p>
-                {shareStatus === 'success'
-                  ? '点击右上角「···」，选择「发送给朋友」'
-                  : '长按复制下方专属链接，发送给朋友'}
-              </p>
-              <p>每位好友首次完成测试，奖励 1 次，最多 2 次。</p>
-              <input
-                aria-label="邀请链接"
-                value={share.shareLink}
-                readOnly
-                onFocus={(e) => e.target.select()}
-              />
-              <button onClick={() => setOverlay('')}>知道了</button>
-            </div>
-          ) : (
-            <div className="fq-guide">
-              <h2>谢谢参与</h2>
-              <p>
-                {data.remaining
-                  ? '还可以抽 ' + data.remaining + ' 次'
-                  : data.bonus < 2
-                    ? '邀请好友完成测试，再获得抽奖机会'
-                    : '本次抽奖机会已用完'}
-              </p>
-              <button onClick={() => go(data.remaining ? 'draw' : 'share')}>
-                {data.remaining ? '再试一次' : '返回分享页'}
-              </button>
-            </div>
-          )}
+        <div
+          className="fq-mask fq-share-mask"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => {
+            if (overlay === 'share') setOverlay('')
+          }}
+        >
+          <div className="fq-share-tip">
+            <span className="fq-share-tip-dots">···</span>
+            <strong>点击右上角</strong>
+            <span>分享给好友</span>
+            {overlay === 'share' && <small>点击此处关闭提示</small>}
+          </div>
         </div>
       )}
     </main>
