@@ -463,12 +463,8 @@ export default function FlowerQuiz({ routeParams }) {
   const result = results[data?.flower]
   const prize = data?.prize
   const draw = () => {
-    if (prize && !data.remaining) {
-      setError('您已中奖，每人限中1次')
-      return
-    }
     if (!data.remaining) {
-      setError('抽奖次数已用完')
+      setError('抽奖次数不足')
       return
     }
     if (closed) {
