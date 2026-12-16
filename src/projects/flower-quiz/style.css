@@ -539,11 +539,6 @@ button.fq-layer {
 .fq-share-tip strong {
   font-size: 19px;
 }
-.fq-share-tip small {
-  margin-top: 4px;
-  color: #d4e0c5;
-  font-size: 12px;
-}
 .fq-guide {
   padding: 25px 18px 18px;
   width: min(90%, 360px);

@@ -792,7 +792,6 @@ export default function FlowerQuiz({ routeParams }) {
             <span className="fq-share-tip-dots">···</span>
             <strong>点击右上角</strong>
             <span>分享给好友</span>
-            {overlay === 'share' && <small>点击此处关闭提示</small>}
           </div>
         </div>
       )}
