@@ -323,7 +323,7 @@ export default function FlowerQuiz({ routeParams }) {
         if (!live) return
         setShareCode(d.shareCode || d.inviteCode || '')
         setData(d)
-        if (d.flower) setPage(d.prize ? 'prizes' : 'result')
+        if (d.flower) setPage('share')
       })
       .catch((e) => {
         if (live && !(e.status === 401 && reauth())) setError(e.message)
@@ -349,7 +349,7 @@ export default function FlowerQuiz({ routeParams }) {
             window.location.replace(window.location.pathname)
             return
           } else if (!inviteCode && d.flower) {
-            setPage(d.prize ? 'prizes' : 'result')
+            setPage('share')
           } else if (!d.flower && d.config.phase !== 'active') {
             setPage('home')
           }
