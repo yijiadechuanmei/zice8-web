@@ -3,6 +3,7 @@ import { trackPageView } from '../../shared/analytics'
 import { request } from '../../shared/api/request'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
+import { setDocumentTitle } from '../../shared/utils/documentTitle'
 import Study, { Reader } from './Study'
 import news from './news.json'
 import { NewsCard } from './NewsPhoto'
@@ -223,6 +224,7 @@ function Activity({ routeParams, selectedDay, changeDay }) {
     })
       .then((c) => {
         if (!live) return
+        setDocumentTitle(title)
         setConfig(
           selectedDay
             ? {
