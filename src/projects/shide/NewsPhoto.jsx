@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import ImageViewer from 'antd-mobile/es/components/image-viewer'
 
-const photos = import.meta.glob('./news/*.{jpeg,png}', { eager: true, import: 'default' })
+const NEWS_ASSET_BASE = 'https://assets.zice8.com/shide/jn26/news/'
 
 export default function NewsPhoto({ photo, onZoom }) {
   const [failed, setFailed] = useState(false)
-  const src = photos['./news/' + photo.image]
+  const src = NEWS_ASSET_BASE + encodeURIComponent(photo.image)
   return (
     <figure>
       <button
@@ -52,7 +52,7 @@ export function NewsCard({ article, onRead }) {
   const cover = article.article.find((item) => item.image)
   return (
     <button className={'sd-news-card sd-paper' + (cover ? ' sd-with-cover' : '')} onClick={onRead}>
-      {cover && <img alt="" src={photos['./news/' + cover.image]} />}
+      {cover && <img alt="" src={NEWS_ASSET_BASE + encodeURIComponent(cover.image)} />}
       <span className="sd-news-label">AI辅助教学新闻</span>
       <strong>{article.title}</strong>
       <span className="sd-news-link">

@@ -34,12 +34,12 @@
   background: linear-gradient(#a90604 20%, transparent 30%), radial-gradient(ellipse at 50% 64%, #fff6e1, #ffe1c1 53%, #ffe8cd);
 }
 .sd-hero::before, .sd-foot::before, .sd-inner::before, .sd-inner::after {
-  width: 100%; flex: none; background: url('./poster.webp') no-repeat center top / 100% auto;
+  width: 100%; flex: none; background: url('https://assets.zice8.com/shide/jn26/poster.webp') no-repeat center top / 100% auto;
   pointer-events: none;
 }
 .sd-hero {
   position: relative; flex: none; width: 100%; height: calc(720 * var(--px)); z-index: 1;
-  pointer-events: none; background: url('./theme.jpg') no-repeat center top / 100% auto;
+  pointer-events: none; background: url('https://assets.zice8.com/shide/jn26/theme.jpg') no-repeat center top / 100% auto;
   mask-image: linear-gradient(transparent, black 4%, black 92%, transparent);
   -webkit-mask-image: linear-gradient(transparent, black 4%, black 92%, transparent);
 }
@@ -66,7 +66,7 @@
 .sd-foot::after {
   content: ""; position: absolute; z-index: -1; inset: calc(20.4 * var(--u)) 0 0;
   background: linear-gradient(90deg, transparent, #ffe8cd 18% 82%, transparent),
-    url('./poster.webp') no-repeat center calc(-148.4 * var(--u)) / 100% auto;
+    url('https://assets.zice8.com/shide/jn26/poster.webp') no-repeat center calc(-148.4 * var(--u)) / 100% auto;
   -webkit-mask-image: linear-gradient(transparent, black 18%, black 78%, transparent);
   mask-image: linear-gradient(transparent, black 18%, black 78%, transparent);
 }
