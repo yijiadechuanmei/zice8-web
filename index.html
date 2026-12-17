@@ -8,9 +8,59 @@
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
     />
     <title>zice8-web</title>
+    <script>
+      (() => {
+        const url = new URL(window.location.href)
+        if (!/^\/admin(?:\/tools\/payment-test)?\/?$/.test(url.pathname)) return
+
+        const retryParam = '__admin_reload'
+        let recoveryStarted = false
+        function retryAdminLoad() {
+          if (recoveryStarted) return
+          recoveryStarted = true
+
+          const alternate = new URL(url)
+          alternate.pathname = url.pathname.endsWith('/') ? url.pathname.slice(0, -1) : `${url.pathname}/`
+
+          if (!url.searchParams.has(retryParam)) {
+            alternate.searchParams.set(retryParam, '1')
+            window.location.replace(alternate.href)
+            return
+          }
+
+          const error = document.getElementById('admin-load-error')
+          alternate.searchParams.delete(retryParam)
+          error.querySelector('a').href = alternate.href
+          document.getElementById('root').hidden = true
+          error.hidden = false
+        }
+
+        function handleEntryError(event) {
+          if (event.target instanceof HTMLScriptElement && event.target.type === 'module' && event.target.src) {
+            retryAdminLoad()
+          }
+        }
+
+        window.addEventListener('error', handleEntryError, true)
+        window.addEventListener('vite:preloadError', retryAdminLoad)
+        window.addEventListener('zice8:admin-ready', () => {
+          window.removeEventListener('error', handleEntryError, true)
+          window.removeEventListener('vite:preloadError', retryAdminLoad)
+          const currentUrl = new URL(window.location.href)
+          if (currentUrl.searchParams.has(retryParam)) {
+            currentUrl.searchParams.delete(retryParam)
+            window.history.replaceState(window.history.state, '', currentUrl)
+          }
+        }, { once: true })
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <div id="admin-load-error" role="alert" hidden>
+      <p>后台资源加载失败，请重新打开管理后台。</p>
+      <a href="/admin/">重新打开后台</a>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

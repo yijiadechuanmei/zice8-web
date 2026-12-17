@@ -34,7 +34,9 @@ Recommended order:
 
 1. Upload all new `dist/assets/*`
 2. Upload `dist/index.html` last
-3. Refresh CDN for `/`, `/index.html`, `/admin`, and all new hashed assets
+3. Refresh CDN for `/`, `/index.html`, `/admin`, `/admin/`, `/admin/tools/payment-test`, `/admin/tools/payment-test/`, and all new hashed assets
+
+Configure HTML routes to revalidate at the CDN. Keep the previous release's hashed assets available until its HTML can no longer be served from cache. Each Admin URL can be cached separately, including its trailing-slash variant.
 
 Verify the hash chain from the build output:
 
@@ -47,6 +49,10 @@ grep -o 'assets/AdminChart-[^"]*.js' dist/assets/admin-*.js
 Verify the live site after deployment:
 
 ```bash
+for path in /index.html /admin /admin/ /admin/tools/payment-test /admin/tools/payment-test/; do
+  echo "$path"
+  curl -fsS "https://web.zice8.com$path" | grep -o 'assets/index-[^"]*\.js'
+done
 curl -I https://web.zice8.com/assets/当前AdminChart文件.js
 curl -s https://web.zice8.com/assets/当前AdminChart文件.js | head -20
 curl -I https://web.zice8.com/assets/not-exist-zice8-test.js
@@ -54,6 +60,7 @@ curl -I https://web.zice8.com/assets/not-exist-zice8-test.js
 
 Expected results:
 
+- every Admin URL references the same current entry script as `/index.html`
 - real JS chunks return `application/javascript`, `text/javascript`, or equivalent JS MIME
 - JS chunks must not return `text/html`
 - missing `/assets/*.js` must return `404`, not `index.html`

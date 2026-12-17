@@ -9,7 +9,7 @@ import './style.css'
 const ADMIN_TOOL_PAYMENT_TEST_PATH = '/admin/tools/payment-test'
 
 function resolveAdminTabFromPath(pathname) {
-  return pathname === ADMIN_TOOL_PAYMENT_TEST_PATH ? 'paymentTest' : 'overview'
+  return pathname.replace(/\/$/, '') === ADMIN_TOOL_PAYMENT_TEST_PATH ? 'paymentTest' : 'overview'
 }
 
 function syncAdminPath(tabKey) {
@@ -74,6 +74,7 @@ export default function AdminProject() {
   }
 
   useEffect(() => {
+    window.dispatchEvent(new Event('zice8:admin-ready'))
     loadSession()
   }, [])
 
