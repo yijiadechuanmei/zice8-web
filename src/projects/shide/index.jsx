@@ -9,7 +9,7 @@ import { NewsCard } from './NewsPhoto'
 import Registration from './Registration'
 import './style.css'
 
-const title = '以学笃行强师德 理念先进正师风'
+const title = '尚学笃行强师德 淬炼本领正师风'
 const closed = { early: '12月18日开放学习与答题', ended: '活动已结束' }
 
 function Home({ data, notice, busy, onStudy, onQuiz }) {
@@ -374,6 +374,7 @@ function Activity({ routeParams, selectedDay, changeDay }) {
               draft={draft}
             />
           )}
+          {screen === 'result' && <div className="sd-hero" aria-hidden="true" />}
           {screen === 'result' && (
             <Result
               data={data}
