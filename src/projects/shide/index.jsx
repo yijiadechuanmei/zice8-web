@@ -25,7 +25,7 @@ function Home({ data, notice, busy, onStudy, onQuiz }) {
         ? '今日已完成，获得 ' + data.score + ' 积分'
         : ready
           ? '今日学习已完成，可以开始答题'
-          : '每日学习满 5 分钟，即可答题')
+          : `每日学习满 ${Math.ceil((data.requiredMs || 0) / 60000)} 分钟，即可答题`)
   return (
     <div className="sd-home">
       <div className="sd-hero" role="img" aria-label={title} />
@@ -302,7 +302,7 @@ function Activity({ routeParams, selectedDay, changeDay }) {
         setRecommended(news[Math.floor(Math.random() * news.length)])
         return setScreen('result')
       }
-      if (data.studied < data.requiredMs) return setError('请先完成今日 5 分钟学习')
+      if (data.studied < data.requiredMs) return setError(`请先完成今日 ${Math.ceil(data.requiredMs / 60000)} 分钟学习`)
     }
     pending.current = true
     setBusy(true)

@@ -220,7 +220,7 @@ export default function Study({ path, data, onProgress, onError, onBack, onQuiz,
         <div className="sd-status">
           <strong>{ready ? '已完成今日学习' : offline ? '网络异常，正在重试' : '学习进度'}</strong>
           <span>
-            {time(display)} <small>/ 05:00</small>
+            {time(display)} <small>/ {time(data.requiredMs)}</small>
           </span>
         </div>
         <div className="sd-track">
@@ -236,7 +236,7 @@ export default function Study({ path, data, onProgress, onError, onBack, onQuiz,
             ? data.score == null
               ? '开始答题'
               : '查看今日成绩'
-            : '学习满 5 分钟后可答题'}
+            : `学习满 ${Math.ceil(data.requiredMs / 60000)} 分钟后可答题`}
         </button>
       </section>
     </>
