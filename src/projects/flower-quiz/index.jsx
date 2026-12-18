@@ -3,7 +3,6 @@ import DatePicker from 'antd-mobile/es/components/date-picker'
 import { createPortal } from 'react-dom'
 import { request } from '../../shared/api/request'
 import { trackPageView } from '../../shared/analytics'
-import DesignStage from '../../shared/components/DesignStage'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
 import {
@@ -17,6 +16,33 @@ import {
 import { ActionStrip, Artwork, Draw, Quiz, VoucherFields } from './scenes'
 import { makeVoucher, voucherValues, fieldPositions } from './voucher'
 import './style.css'
+
+// Fit the reference canvas to the available height as well as the width.
+// WeChat can reduce the viewport after the first authorization.
+function FlowerStage({ children }) {
+  const stage = useRef(null)
+  const [scale, setScale] = useState(() =>
+    Math.min(window.innerWidth / 750, window.innerHeight / 1448, 460 / 750),
+  )
+  useLayoutEffect(() => {
+    const frame = stage.current.parentElement
+    const update = () => {
+      if (frame.clientWidth && frame.clientHeight)
+        setScale(Math.min(frame.clientWidth / 750, frame.clientHeight / 1448))
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div ref={stage} className="fq-stage" style={{ width: 750 * scale, height: 1448 * scale }}>
+      <div className="fq-canvas" style={{ transform: `scale(${scale})` }}>
+        {children}
+      </div>
+    </div>
+  )
+}
 
 function Reservation({ data, busy, onReserve, back, base }) {
   const { prize, config } = data
@@ -249,7 +275,7 @@ export default function FlowerQuiz({ routeParams }) {
         if (!live) return
         setShareCode(d.shareCode || d.inviteCode || '')
         setData(d)
-        if (d.flower) setPage('share')
+        if (d.flower) setPage('result')
       })
       .catch((e) => {
         if (live && !(e.status === 401 && reauth())) setError(e.message)
@@ -275,7 +301,7 @@ export default function FlowerQuiz({ routeParams }) {
             window.location.replace(window.location.pathname)
             return
           } else if (!inviteCode && d.flower) {
-            setPage('share')
+            setPage('result')
           } else if (
             page === 'quiz' &&
             !d.flower &&
@@ -709,10 +735,26 @@ export default function FlowerQuiz({ routeParams }) {
       )
   }
 
+  const backgroundScene = {
+    home: '01-home',
+    rules: '02-rules',
+    quiz: quizPages[index],
+    result: resultScene,
+    share: '12-prize-gallery',
+    gallery: '12-prize-gallery',
+    draw: '13-draw',
+    reserve: '14-winner',
+    prizes: '15-reservations',
+    voucher: '16-confirmation',
+  }[page] || '01-home'
+
   return (
     <main className="fq-screen">
-      <div className="fq-frame">
-        <DesignStage height={1448} className="fq-canvas">
+      <div
+        className="fq-frame"
+        style={{ backgroundImage: `url("${asset(base, backgroundScene, 'background')}")` }}
+      >
+        <FlowerStage>
           <div
             key={page === 'quiz' ? 'quiz-' + index : page}
             className={'fq-scene fq-scene-' + page}
@@ -720,7 +762,7 @@ export default function FlowerQuiz({ routeParams }) {
           >
             {scene}
           </div>
-        </DesignStage>
+        </FlowerStage>
       </div>
       {(error || blockedMessage) && (
         <button role="alert" className="fq-toast" onClick={() => setError('')}>

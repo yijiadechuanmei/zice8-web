@@ -25,6 +25,19 @@
   justify-content: center;
   max-width: 460px;
   container-type: size;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.fq-stage {
+  position: relative;
+  flex: 0 0 auto;
+}
+.fq-canvas {
+  position: relative;
+  width: 750px;
+  height: 1448px;
+  transform-origin: top left;
 }
 .fq-scene {
   position: absolute;
