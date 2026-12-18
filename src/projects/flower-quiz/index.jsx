@@ -15,7 +15,7 @@ import {
   spinDuration,
 } from './layout'
 import { ActionStrip, Artwork, Draw, Quiz, VoucherFields } from './scenes'
-import { makeVoucher } from './voucher'
+import { makeVoucher, voucherValues, fieldPositions } from './voucher'
 import './style.css'
 
 function Reservation({ data, busy, onReserve, back, base }) {
@@ -443,7 +443,7 @@ export default function FlowerQuiz({ routeParams }) {
     try {
       openImage(await makeVoucher(base, prize))
     } catch {
-      setError('请截图保存电子凭证')
+      setOverlay('voucher-preview')
     }
   }
 
@@ -774,7 +774,11 @@ export default function FlowerQuiz({ routeParams }) {
           aria-label="保存图片"
         >
           <div
-            className={page === 'voucher' ? 'fq-save' : 'fq-save fq-save-card'}
+            className={
+              page === 'voucher'
+                ? 'fq-save fq-save-voucher'
+                : 'fq-save fq-save-card'
+            }
           >
             <img
               src={saveImage}
@@ -784,6 +788,24 @@ export default function FlowerQuiz({ routeParams }) {
             <button className="fq-pill" onClick={() => setOverlay('')}>
               返回
             </button>
+          </div>
+        </div>
+      )}
+      {overlay === 'voucher-preview' && (
+        <div className="fq-mask" role="dialog" aria-modal="true" aria-label="保存电子凭证">
+          <div className="fq-save fq-save-voucher">
+            <div className="fq-voucher-preview">
+              <div className="fq-voucher-preview-art">
+                <img src={asset(base, '16-confirmation', 'voucher-frame')} alt="" />
+                <img src={asset(base, '16-confirmation', 'voucher-labels')} alt="" />
+                <img src={asset(base, '16-confirmation', 'voucher-brand')} alt="" />
+                {voucherValues(prize).map((value, i) => (
+                  <span key={fieldPositions[i]} style={{ top: fieldPositions[i] - 261 }}>{value}</span>
+                ))}
+              </div>
+            </div>
+            <p>长按图片保存</p>
+            <button className="fq-pill" onClick={() => setOverlay('')}>返回</button>
           </div>
         </div>
       )}
