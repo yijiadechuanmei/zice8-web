@@ -72,25 +72,29 @@ async function loadVoucherImage(base, scene, name) {
 
 export async function makeVoucher(base, prize) {
   const scene = '16-confirmation'
+  const frame = layers[scene].find(([name]) => name === 'voucher-frame')
+  const [, left, top, width, height] = frame
   const items = layers[scene].filter(
-    ([name]) => !['save-voucher', 'back-to-prizes'].includes(name),
+    ([name]) => ['voucher-frame', 'voucher-brand', 'voucher-labels'].includes(name),
   )
   const canvas = document.createElement('canvas')
-  canvas.width = 750
-  canvas.height = 1140
+  canvas.width = width
+  canvas.height = height
   const ctx = canvas.getContext('2d')
   const images = await Promise.all(
     items.map(([name]) => loadVoucherImage(base, scene, name)),
   )
-  items.forEach(([, ...rect], i) => ctx.drawImage(images[i], ...rect))
+  items.forEach(([, x, y, w, h], i) =>
+    ctx.drawImage(images[i], x - left, y - top, w, h),
+  )
   ctx.fillStyle = '#253e25'
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'left'
   ctx.font = voucherFont
   voucherLines(prize).forEach((lines, i) => {
     lines.forEach((line, j) => {
-      ctx.fillText(line, 217, fieldPositions[i] + j * voucherLineHeight)
+      ctx.fillText(line, 217 - left, fieldPositions[i] - top + j * voucherLineHeight)
     })
   })
-  return canvas.toDataURL('image/jpeg', 0.92)
+  return canvas.toDataURL('image/png')
 }
