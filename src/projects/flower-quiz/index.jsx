@@ -331,6 +331,7 @@ export default function FlowerQuiz({ routeParams }) {
   function go(next) {
     setError('')
     setOverlay('')
+    if (next === 'draw') setSpin({})
     setPage(next)
   }
   async function send(action, body) {
@@ -711,7 +712,7 @@ export default function FlowerQuiz({ routeParams }) {
   return (
     <main className="fq-screen">
       <div className="fq-frame">
-        <DesignStage height={1624} className="fq-canvas">
+        <DesignStage height={1448} className="fq-canvas">
           <div
             key={page === 'quiz' ? 'quiz-' + index : page}
             className={'fq-scene fq-scene-' + page}
@@ -740,7 +741,10 @@ export default function FlowerQuiz({ routeParams }) {
             onClick={() => setOverlay('')}
           />
           <div className="fq-share-tip">
-            <span aria-hidden="true">··· ↗</span>
+            <span className="fq-share-indicator" aria-hidden="true">
+              <span className="fq-share-dots">···</span>
+              <span className="fq-share-arrow" />
+            </span>
             <strong>点击右上角</strong>
             <span>分享给好友</span>
           </div>
@@ -769,7 +773,9 @@ export default function FlowerQuiz({ routeParams }) {
           aria-modal="true"
           aria-label="保存图片"
         >
-          <div className="fq-save">
+          <div
+            className={page === 'voucher' ? 'fq-save' : 'fq-save fq-save-card'}
+          >
             <img
               src={saveImage}
               alt={page === 'voucher' ? '电子领取凭证' : '花语测试花卡'}
