@@ -8,7 +8,7 @@ import {
   reelWindows,
   startZone,
 } from './layout'
-import { fieldLabels, fieldPositions, voucherValues } from './voucher'
+import { fieldLabels, fieldPositions, voucherLines } from './voucher'
 
 const giftIds = Object.keys(giftImages).map(Number)
 
@@ -250,14 +250,14 @@ export function Draw({
 }
 
 export function VoucherFields({ prize }) {
-  return voucherValues(prize).map((value, index) => (
+  return voucherLines(prize).map((lines, index) => (
     <output
       key={fieldLabels[index]}
       className="fq-voucher-value"
       aria-label={fieldLabels[index]}
       style={{ top: fieldPositions[index] }}
     >
-      {value}
+      {lines.map((line, i) => <span key={i}>{line}</span>)}
     </output>
   ))
 }

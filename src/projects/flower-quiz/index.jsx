@@ -14,7 +14,7 @@ import {
   spinDuration,
 } from './layout'
 import { ActionStrip, Artwork, Draw, Quiz, VoucherFields } from './scenes'
-import { makeVoucher, voucherValues, fieldPositions } from './voucher'
+import { makeVoucher } from './voucher'
 import './style.css'
 
 // Fit the reference canvas to the available height as well as the width.
@@ -201,6 +201,7 @@ export default function FlowerQuiz({ routeParams }) {
   const [previewFlower, setPreviewFlower] = useState('')
   const [galleryFrom, setGalleryFrom] = useState('home')
   const [saveImage, setSaveImage] = useState('')
+  const [savingVoucher, setSavingVoucher] = useState(false)
   const [shareCode, setShareCode] = useState('')
   const [incomingInvite] = useState(() =>
     new URLSearchParams(location.search).get('invite'),
@@ -466,10 +467,14 @@ export default function FlowerQuiz({ routeParams }) {
   }
 
   async function saveVoucher() {
+    if (savingVoucher) return
+    setSavingVoucher(true)
     try {
       openImage(await makeVoucher(base, prize))
     } catch {
-      setOverlay('voucher-preview')
+      setError('凭证生成失败，请检查网络后重试')
+    } finally {
+      setSavingVoucher(false)
     }
   }
 
@@ -698,7 +703,7 @@ export default function FlowerQuiz({ routeParams }) {
             base={base}
             scene="16-confirmation"
             actions={{
-              'save-voucher': ['保存电子凭证', saveVoucher],
+              'save-voucher': ['保存电子凭证', saveVoucher, savingVoucher],
               'back-to-prizes': ['返回我的奖品', () => go('prizes')],
             }}
           />
@@ -830,24 +835,6 @@ export default function FlowerQuiz({ routeParams }) {
             <button className="fq-pill" onClick={() => setOverlay('')}>
               返回
             </button>
-          </div>
-        </div>
-      )}
-      {overlay === 'voucher-preview' && (
-        <div className="fq-mask" role="dialog" aria-modal="true" aria-label="保存电子凭证">
-          <div className="fq-save fq-save-voucher">
-            <div className="fq-voucher-preview">
-              <div className="fq-voucher-preview-art">
-                <img src={asset(base, '16-confirmation', 'voucher-frame')} alt="" />
-                <img src={asset(base, '16-confirmation', 'voucher-labels')} alt="" />
-                <img src={asset(base, '16-confirmation', 'voucher-brand')} alt="" />
-                {voucherValues(prize).map((value, i) => (
-                  <span key={fieldPositions[i]} style={{ top: fieldPositions[i] - 261 }}>{value}</span>
-                ))}
-              </div>
-            </div>
-            <p>长按图片保存</p>
-            <button className="fq-pill" onClick={() => setOverlay('')}>返回</button>
           </div>
         </div>
       )}

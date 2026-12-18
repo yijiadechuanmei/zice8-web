@@ -586,16 +586,16 @@ button.fq-layer:not(.fq-option)::after {
 }
 .fq-voucher-value {
   position: absolute;
-  transform: translateY(calc(var(--voucher-drop) - 50%));
+  transform: translateY(calc(var(--voucher-drop) - 12px));
   left: 217px;
-  width: 420px;
+  width: 430px;
   text-align: left;
-  font-size: 23px;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
+  color: #253e25;
+  font: 23px/24px Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
-.fq-voucher-value:first-of-type {
-  font-size: 18px;
+.fq-voucher-value span {
+  display: block;
+  white-space: pre;
 }
 .fq-toast {
   position: fixed;
@@ -720,50 +720,6 @@ button.fq-layer:not(.fq-option)::after {
   background: transparent;
   border-color: #fcf1d5b3;
   color: inherit;
-}
-.fq-voucher-preview {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 750 / 879;
-  container-type: inline-size;
-}
-.fq-voucher-preview-art {
-  position: absolute;
-  inset: 0;
-}
-.fq-voucher-preview-art img {
-  position: absolute;
-  height: auto;
-  max-height: none;
-}
-.fq-voucher-preview-art img:nth-child(1) {
-  left: 6.2667%;
-  top: 0;
-  width: 87.8667%;
-}
-.fq-voucher-preview-art img:nth-child(2) {
-  left: 19.0667%;
-  top: 5.2333%;
-  width: 45.8667%;
-}
-.fq-voucher-preview-art img:nth-child(3) {
-  left: 38.1333%;
-  top: 68%;
-  width: 23.0667%;
-}
-.fq-voucher-preview-art span {
-  position: absolute;
-  left: 28.9333%;
-  width: 57.3333%;
-  transform: translateY(-50%);
-  color: #253e25;
-  text-align: left;
-  font-size: 2.93cqw;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-.fq-voucher-preview-art span:first-of-type {
-  font-size: 2.4cqw;
 }
 @keyframes fq-scene-in {
   from {
