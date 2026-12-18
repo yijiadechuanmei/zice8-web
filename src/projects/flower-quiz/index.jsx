@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import DatePicker from 'antd-mobile/es/components/date-picker'
 import { createPortal } from 'react-dom'
 import { request } from '../../shared/api/request'
@@ -12,45 +6,18 @@ import { trackPageView } from '../../shared/analytics'
 import DesignStage from '../../shared/components/DesignStage'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
-import { results } from './results'
+import {
+  asset,
+  giftImages,
+  prizeByResult,
+  quizPages,
+  resultPages,
+  spinDuration,
+} from './layout'
+import { ActionStrip, Artwork, Draw, Quiz, VoucherFields } from './scenes'
+import { makeVoucher } from './voucher'
 import './style.css'
 
-function ImageLayer({
-  file,
-  x,
-  y,
-  w,
-  h,
-  label = '',
-  action,
-  disabled,
-  className = '',
-  rotation,
-}) {
-  const image = (
-    <img
-      src={file + '.png'}
-      alt={label}
-      draggable={false}
-      style={
-        rotation === undefined
-          ? undefined
-          : { transform: 'rotate(' + rotation + 'deg)' }
-      }
-    />
-  )
-  const props = {
-    style: { left: x, top: y, width: w, height: h },
-    className: 'fq-layer ' + className,
-  }
-  return action ? (
-    <button type="button" {...props} disabled={disabled} onClick={action}>
-      {image}
-    </button>
-  ) : (
-    <div {...props}>{image}</div>
-  )
-}
 function Reservation({ data, busy, onReserve, back, base }) {
   const { prize, config } = data
   const expired = config.start > config.end
@@ -61,15 +28,11 @@ function Reservation({ data, busy, onReserve, back, base }) {
     new Date(...value.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0)))
   return (
     <>
-      <ImageLayer
-        file={base + 'reserve-panel'}
-        x={41}
-        y={397}
-        w={673}
-        h={511}
-      />
-      <div className="fq-congrats">
-        <h2>恭喜您，获得</h2>
+      <Artwork base={base} scene="14-winner" omit={['prize', 'book-visit']} />
+      <div className="fq-winner">
+        {giftImages[prize.prizeNo] && (
+          <img src={base + giftImages[prize.prizeNo].winner} alt="" />
+        )}
         <strong>{prize.name}</strong>
       </div>
       <form
@@ -149,7 +112,7 @@ function Reservation({ data, busy, onReserve, back, base }) {
             : '请于预约日到观云和光美学馆，出示电子凭证领取。'}
         </p>
         <button className="fq-book" disabled={busy || expired}>
-          <img src={base + 'reserve-reserve.png'} alt="预约到访" />
+          <img src={asset(base, '14-winner', 'book-visit')} alt="预约到访" />
         </button>
       </form>
       {createPortal(
@@ -189,45 +152,6 @@ function Reservation({ data, busy, onReserve, back, base }) {
     </>
   )
 }
-function PrizeList({ prize, go, base }) {
-  return (
-    <>
-      <h2 className="fq-heading fq-prize-heading">我的奖品</h2>
-      <div className="fq-list">
-        {prize ? (
-          <div className="fq-card">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              aria-hidden="true"
-            >
-              <path d="M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8C0 8 6-3 12 8c6-11 12 0 0 0Z" />
-            </svg>
-            <h3>{prize.name}</h3>
-            <p>
-              {prize.redeemedAt
-                ? '已领取'
-                : prize.voucher
-                  ? '已预约 · ' + prize.visitDate
-                  : '待预约'}
-            </p>
-            <button onClick={() => go(prize.voucher ? 'voucher' : 'reserve')}>
-              {prize.voucher ? '查看凭证' : '预约到访'}
-            </button>
-          </div>
-        ) : (
-          <p className="fq-empty">暂未获得奖品</p>
-        )}
-        <button className="fq-back" onClick={() => go('draw')}>
-          <img src={base + 'prizes-back.png'} alt="返回抽奖" />
-        </button>
-      </div>
-    </>
-  )
-}
-
 export default function FlowerQuiz({ routeParams }) {
   const key = routeParams.activityKey
   const base =
@@ -247,7 +171,10 @@ export default function FlowerQuiz({ routeParams }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [overlay, setOverlay] = useState('')
-  const [rotation, setRotation] = useState(0)
+  const [spin, setSpin] = useState({})
+  const [previewFlower, setPreviewFlower] = useState('')
+  const [galleryFrom, setGalleryFrom] = useState('home')
+  const [saveImage, setSaveImage] = useState('')
   const [shareCode, setShareCode] = useState('')
   const [incomingInvite] = useState(() =>
     new URLSearchParams(location.search).get('invite'),
@@ -272,8 +199,12 @@ export default function FlowerQuiz({ routeParams }) {
     if (!config || !linkCode) return null
     const link = new URL(window.location.pathname, window.location.origin)
     link.searchParams.set('invite', linkCode)
-    return { ...config, shareLink: link.href }
-  }, [config, linkCode])
+    return {
+      ...config,
+      shareLink: link.href,
+      shareImage: asset(base, '01-home', 'headline'),
+    }
+  }, [base, config, linkCode])
   useLayoutEffect(() => {
     if (share && window.location.href !== share.shareLink)
       window.history.replaceState(window.history.state, '', share.shareLink)
@@ -281,7 +212,7 @@ export default function FlowerQuiz({ routeParams }) {
   useWechatShare(key, share)
 
   useEffect(() => {
-    // Start decoding during the image-only intro, before the first result heading.
+    // Warm the font used by the rules, quiz and reservation screens.
     document.fonts?.load('700 1em "Flower Quiz Serif"').catch(() => {
       // The system serif fallback keeps the quiz usable on a failed download.
     })
@@ -345,7 +276,11 @@ export default function FlowerQuiz({ routeParams }) {
             return
           } else if (!inviteCode && d.flower) {
             setPage('share')
-          } else if (!d.flower && d.config.phase !== 'active') {
+          } else if (
+            page === 'quiz' &&
+            !d.flower &&
+            d.config.phase !== 'active'
+          ) {
             setPage('home')
           }
           setData(d)
@@ -393,15 +328,6 @@ export default function FlowerQuiz({ routeParams }) {
     return () => clearTimeout(timer)
   }, [error, data])
 
-  useEffect(() => {
-    if (overlay !== 'result-share') return
-    const timer = setTimeout(() => {
-      setOverlay('')
-      setPage('draw')
-    }, 1500)
-    return () => clearTimeout(timer)
-  }, [overlay])
-
   function go(next) {
     setError('')
     setOverlay('')
@@ -412,31 +338,33 @@ export default function FlowerQuiz({ routeParams }) {
     pending.current = true
     setBusy(true)
     setError('')
+    if (action === 'draw') setSpin({ rolling: true })
     try {
       const response = await request(path + '/' + action, {
         method: 'POST',
         body: JSON.stringify(body),
       })
       if (action === 'draw') {
-        const target = (360 - response.sector * 36) % 360
-        setRotation((r) => r + 1800 + ((target - (r % 360) + 360) % 360))
+        const target = prizeByResult[response.sector]
+        const won = Boolean(
+          response.state.prize && ![0, 5].includes(response.sector),
+        )
+        setSpin({ stops: won ? Array(3).fill(target || 8) : [2, 7, 4] })
+        const reduceMotion = window.matchMedia(
+          '(prefers-reduced-motion: reduce)',
+        ).matches
         await new Promise((done) =>
-          setTimeout(
-            done,
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches
-              ? 100
-              : 3900,
-          ),
+          setTimeout(done, reduceMotion ? 120 : spinDuration),
         )
         setData(response.state)
-        if (response.state.prize && ![0, 5].includes(response.sector))
-          go(response.state.prize.voucher ? 'prizes' : 'reserve')
+        if (won) go(response.state.prize.voucher ? 'prizes' : 'reserve')
         else setOverlay('miss')
       } else {
         setData(response)
         go(action === 'submit' ? 'result' : 'voucher')
       }
     } catch (e) {
+      if (action === 'draw') setSpin({})
       if (e.status !== 401 || !reauth())
         setError(e.message || '网络异常，请重试')
     } finally {
@@ -454,340 +382,402 @@ export default function FlowerQuiz({ routeParams }) {
       setError('')
       return
     }
+    if (data.flower) {
+      const [first, second, third] = answers
+      setPreviewFlower(
+        Object.keys(resultPages)[first === third ? first : second],
+      )
+      go('result')
+      return
+    }
     send('submit', {
       answers,
       invite: incomingInvite,
     })
   }
-  const q = data?.questions?.[index]
-  const result = results[data?.flower]
   const prize = data?.prize
-  const draw = () => {
+  const resultScene = resultPages[previewFlower || data?.flower]
+  const done = Boolean(data?.flower)
+  const shareTip = () => {
+    if (linkCode) setOverlay('share')
+    else setError('分享链接加载中，请稍后再试')
+  }
+
+  function startQuiz() {
+    if (closed) return setError(closed)
+    if (!data?.questions && !done)
+      return setError(blockedMessage || '正在加载，请稍后再试')
+    setAnswers([])
+    setIndex(0)
+    go('quiz')
+  }
+
+  function openGallery() {
+    setGalleryFrom(page)
+    go('gallery')
+  }
+
+  function draw() {
+    if (!done) {
+      setError(blockedMessage || '请先完成测试')
+      return
+    }
     if (!data.remaining) {
       setError('抽奖次数不足')
       return
     }
-    if (closed) {
-      setError(closed)
-      return
-    }
-    if (!data.config.enabled) {
-      setError('抽奖暂未开放，机会已保留')
+    if (closed || !data.config.enabled) {
+      setError(closed || '抽奖暂未开放，机会已保留')
       return
     }
     send('draw', { attempt: data.used + 1 })
   }
-  const heading =
-    page === 'quiz' ? [72, 280] : page === 'draw' ? [231, 222] : [231, 264]
-  return (
-    <main className="fq-screen">
-      <div className="fq-frame">
-        <DesignStage height={1624} className={'fq-canvas fq-scene-' + page}>
-          <ImageLayer file={base + 'background'} x={0} y={0} w={750} h={1624} />
-          {page !== 'home' && (
-            <>
-              <ImageLayer
-                className="fq-logo"
-                file={base + 'logo'}
-                x={53}
-                y={120}
-                w={635}
-                h={46}
-              />
-              <ImageLayer
-                className="fq-title"
-                file={base + 'title'}
-                x={heading[0]}
-                y={heading[1]}
-                w={294}
-                h={107}
-                label="花的礼赞"
-              />
-            </>
-          )}
-          {page === 'home' && (
-            <>
-              <ImageLayer
-                className="fq-hero"
-                file={base + 'home-hero'}
-                x={121}
-                y={217}
-                w={508}
-                h={350}
-                label="花的礼赞，云光美学馆与实景示范区暨花境生活艺术展盛大启幕"
-              />
-              <ImageLayer
-                file={base + 'home-intro'}
-                x={105}
-                y={697}
-                w={541}
-                h={30}
-                label="3 道题，找到你的花语人格"
-              />
-              {q && !closed ? (
-                <ImageLayer
-                  file={base + 'home-start'}
-                  x={241}
-                  y={824}
-                  w={270}
-                  h={80}
-                  label="开始测试"
-                  action={() => {
-                    setIndex(0)
-                    setAnswers([])
-                    go('quiz')
-                  }}
-                />
-              ) : (
-                <div className="fq-loading">
-                  {blockedMessage || closed || (error ? '' : '加载中…')}
-                  {phase === 'not_started' && (
-                    <p>北京时间 {startTime?.replace('T', ' ')}</p>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-          {page === 'quiz' && q && (
-            <>
-              <ImageLayer
-                file={base + 'quiz-panel'}
-                x={67}
-                y={445}
-                w={646}
-                h={458}
-              />
-              <h2 className="fq-question">
-                {index + 1}/3 {q.title}
-              </h2>
-              <div className="fq-options" role="group" aria-label={q.title}>
-                {q.options.map((opt, i) => (
-                  <button
-                    key={opt}
-                    aria-pressed={answers[index] === i}
-                    disabled={busy}
-                    onClick={() => {
-                      setAnswers([...answers.slice(0, index), i])
-                      setError('')
-                    }}
-                  >
-                    <i />
-                    {'ABCDEF'[i]}．{opt}
-                  </button>
-                ))}
-              </div>
-              <ImageLayer
-                file={base + 'quiz-home'}
-                x={67}
-                y={966}
-                w={151}
-                h={48}
-                action={() => go('home')}
-                disabled={busy}
-                label="回到主页"
-              />
-              <ImageLayer
-                file={base + 'quiz-next'}
-                x={230}
-                y={966}
-                w={151}
-                h={48}
-                action={advance}
-                disabled={busy}
-                label={index === 2 ? '提交并查看结果' : '下一页'}
-              />
-            </>
-          )}
-          {page === 'result' && result && (
-            <>
-              <p className="fq-label">您的花型是</p>
-              <ImageLayer
-                file={base + 'result-arrow'}
-                x={365}
-                y={508}
-                w={26}
-                h={23}
-              />
-              <h1 className="fq-heading fq-personality">
-                {data.flower}·{result[0]}
-              </h1>
-              <div className="fq-description">
-                {result.slice(1).map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-              </div>
-              <button
-                className="fq-pill fq-continue"
-                onClick={() => setOverlay('result-share')}
-              >
-                分享与抽奖
+
+  function openImage(src) {
+    setSaveImage(src)
+    setOverlay('save')
+  }
+
+  async function saveVoucher() {
+    try {
+      openImage(await makeVoucher(base, prize))
+    } catch {
+      setError('请截图保存电子凭证')
+    }
+  }
+
+  let scene
+  switch (page) {
+    case 'rules':
+      scene = (
+        <>
+          <Artwork
+            base={base}
+            scene="02-rules"
+            omit={['rules-content']}
+            actions={{ 'back-home': ['返回主页', () => go('home')] }}
+          />
+          <article className="fq-rules-content">
+            <h1>活动规则</h1>
+            <h2>参与规则</h2>
+            <p>
+              完成 3 道测试题可获得 1 次抽奖机会。每邀请 1 位好友完成测试，增加
+              1 次机会，邀请奖励最多 2 次，每人累计最多 3 次抽奖机会。
+            </p>
+            <h2>兑奖说明</h2>
+            <p>
+              中奖后填写姓名、手机号和到访日期完成预约，并于预约日出示电子凭证领取。奖品以现场实物为准。
+            </p>
+            <h2>核销地点</h2>
+            <p>观云和光｜云光美学馆</p>
+          </article>
+        </>
+      )
+      break
+    case 'quiz':
+      scene = (
+        <>
+          <Artwork
+            base={base}
+            scene={quizPages[index]}
+            actions={{
+              'back-home': ['回首页', () => go('home')],
+              previous: [
+                '上一题',
+                () => {
+                  setError('')
+                  setIndex(index - 1)
+                },
+                busy,
+              ],
+              next: ['下一题', advance, busy],
+              'reveal-result': ['揭晓花语', advance, busy],
+            }}
+          />
+          <Quiz
+            index={index}
+            selected={answers[index]}
+            onSelect={(value) => {
+              setError('')
+              setAnswers((previous) =>
+                Object.assign([...previous], { [index]: value }),
+              )
+            }}
+          />
+        </>
+      )
+      break
+    case 'result':
+      scene = resultScene && (
+        <>
+          <Artwork
+            base={base}
+            scene={resultScene}
+            actions={{ 'view-gifts': ['查看花礼', openGallery] }}
+          />
+          <ActionStrip
+            scene={resultScene}
+            actions={{
+              'save-card': [
+                '保存花卡',
+                () => openImage(asset(base, resultScene, 'flower-card')),
+              ],
+              share: ['分享好友', shareTip],
+              retry: ['再测一次', startQuiz],
+            }}
+          />
+        </>
+      )
+      break
+    case 'share':
+      scene = (
+        <>
+          <Artwork
+            base={base}
+            scene="12-prize-gallery"
+            omit={[
+              'title',
+              'back',
+              'gallery-heading',
+              'prize-frame',
+              'prizes',
+              'enter-draw',
+            ]}
+          />
+          <div className="fq-share-content">
+            <img src={asset(base, '01-home', 'event-logo')} alt="花的礼赞" />
+            <h1>把你的花，送给一个人</h1>
+            <p>测出你的花语人格，邀请好友来认领自己的那朵</p>
+            <p>
+              （好友完成测试）
+              <br />
+              你们将各得<b>1次</b>格外抽奖机会
+            </p>
+            <div className="fq-share-actions">
+              <button className="fq-pill" onClick={shareTip}>
+                分享好友
               </button>
-            </>
-          )}
-          {page === 'share' && (
-            <>
-              <h2 className="fq-heading fq-share-heading">
-                把你的花，送给一个人
-              </h2>
-              <p className="fq-invite">
-                测出你的花语人格，邀请好友来认领自己的那朵
-              </p>
-              <div className="fq-rules">
-                <p>（好友完成测试）</p>
-                <p>
-                  你们将各得<b>1次</b>格外抽奖机会
-                </p>
-              </div>
-              <ImageLayer
-                file={base + 'share-share'}
-                x={140}
-                y={870}
-                w={138}
-                h={50}
-                label="分享好友"
-                action={() => setOverlay('share')}
-              />
-              <ImageLayer
-                file={base + 'share-draw'}
-                x={303}
-                y={870}
-                w={138}
-                h={50}
-                label="立即抽奖"
-                action={() => go('draw')}
-              />
-              <ImageLayer
-                file={base + 'share-prizes'}
-                x={465}
-                y={870}
-                w={138}
-                h={50}
-                label="我的奖品"
-                action={() => go('prizes')}
-              />
-              <button className="fq-text fq-see" onClick={() => go('result')}>
-                查看测试结果
+              <button className="fq-pill" onClick={() => go('draw')}>
+                立即抽奖
               </button>
-            </>
-          )}
-          {page === 'draw' && (
-            <>
-              <h2 className="fq-heading fq-draw-heading">观云和光 花开有礼</h2>
-              <ImageLayer
-                file={base + 'draw-wheel'}
-                className="fq-wheel"
-                x={80}
-                y={479}
-                w={608}
-                h={608}
-                rotation={rotation}
-              />
-              <ImageLayer
-                file={base + 'draw-center'}
-                x={309}
-                y={708}
-                w={150}
-                h={150}
-                action={draw}
-                disabled={busy}
-                label="抽奖"
-              />
-              <ImageLayer
-                file={base + 'draw-pointer'}
-                x={357}
-                y={465}
-                w={54}
-                h={57}
-              />
-              <div className="fq-draw-actions">
-                {!data.remaining ? (
-                  <button
-                    className="fq-pill"
-                    onClick={() => go(prize ? 'prizes' : 'share')}
-                  >
-                    {prize
-                      ? '我的奖品'
-                      : data.bonus < 2
-                        ? '邀请好友'
-                        : '机会已用完'}
-                  </button>
-                ) : (
-                  <ImageLayer
-                    file={base + 'draw-draw'}
-                    x={0}
-                    y={0}
-                    w={270}
-                    h={80}
-                    label="立即抽奖"
-                    action={draw}
-                    disabled={busy}
-                  />
-                )}
-                <button
-                  disabled={busy}
-                  className="fq-text"
-                  onClick={() => go('share')}
-                >
-                  返回
-                </button>
-              </div>
-              <p className="fq-count">剩余 {data.remaining} 次抽奖机会</p>
-            </>
-          )}
-          {page === 'reserve' && (
-            <Reservation
-              base={base}
-              data={data}
-              busy={busy}
-              back={() => go('prizes')}
-              onReserve={(body) => send('reserve', body)}
-            />
-          )}
-          {page === 'prizes' && <PrizeList base={base} prize={prize} go={go} />}
-          {page === 'voucher' && (
-            <div className="fq-voucher">
-              <h2>{prize.redeemedAt ? '已领取' : '预约成功 · 领取凭证'}</h2>
-              <strong>{prize.name}</strong>
-              <p>
-                {prize.visitor} {prize.phone}
-              </p>
-              <p>{prize.visitDate} 观云和光美学馆</p>
-              <output>{prize.voucher}</output>
-              <p>
-                {prize.redeemedAt
-                  ? '此凭证已核销'
-                  : '到访时请向现场工作人员出示此凭证'}
-              </p>
               <button className="fq-pill" onClick={() => go('prizes')}>
                 我的奖品
               </button>
             </div>
+            <button className="fq-text" onClick={() => go('result')}>
+              查看测试结果
+            </button>
+          </div>
+        </>
+      )
+      break
+    case 'gallery':
+      scene = (
+        <Artwork
+          base={base}
+          scene="12-prize-gallery"
+          actions={{
+            back: ['返回', () => go(galleryFrom)],
+            'enter-draw': ['去抽奖', () => go('draw')],
+          }}
+        />
+      )
+      break
+    case 'draw':
+      scene = (
+        <Draw
+          base={base}
+          busy={busy}
+          spin={spin}
+          onDraw={draw}
+          remaining={data?.remaining ?? 0}
+          go={go}
+          onShare={shareTip}
+          done={done}
+        />
+      )
+      break
+    case 'reserve':
+      scene = prize && (
+        <Reservation
+          base={base}
+          data={data}
+          busy={busy}
+          onReserve={(body) => send('reserve', body)}
+          back={() => go('prizes')}
+        />
+      )
+      break
+    case 'prizes':
+      scene = (
+        <>
+          <Artwork
+            base={base}
+            scene="15-reservations"
+            omit={['view-reservation']}
+          />
+          <div className="fq-prizes-content">
+            {prize ? (
+              <>
+                <div className="fq-prize-row">
+                  {giftImages[prize.prizeNo] && (
+                    <img src={base + giftImages[prize.prizeNo].reel} alt="" />
+                  )}
+                  <div>
+                    <strong>{prize.name}</strong>
+                    <p>
+                      {prize.redeemedAt
+                        ? '已领取'
+                        : prize.voucher
+                          ? '已预约 · ' + prize.visitDate
+                          : '待预约'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  className="fq-reservation-action"
+                  onClick={() => go(prize.voucher ? 'voucher' : 'reserve')}
+                >
+                  {prize.voucher ? (
+                    <img
+                      src={asset(base, '15-reservations', 'view-reservation')}
+                      alt="查看预约"
+                    />
+                  ) : (
+                    <img
+                      src={asset(base, '14-winner', 'book-visit')}
+                      alt="预约到访"
+                    />
+                  )}
+                </button>
+              </>
+            ) : (
+              <p className="fq-prize-row">暂未获得奖品</p>
+            )}
+            <button
+              className="fq-text"
+              onClick={() => go(done ? 'draw' : 'home')}
+            >
+              {done ? '返回抽奖' : '返回主页'}
+            </button>
+          </div>
+        </>
+      )
+      break
+    case 'voucher':
+      scene = prize && (
+        <>
+          <Artwork
+            base={base}
+            scene="16-confirmation"
+            actions={{
+              'save-voucher': ['保存电子凭证', saveVoucher],
+              'back-to-prizes': ['返回我的奖品', () => go('prizes')],
+            }}
+          />
+          <VoucherFields prize={prize} />
+        </>
+      )
+      break
+    default:
+      scene = (
+        <>
+          <Artwork
+            base={base}
+            scene="01-home"
+            omit={done ? ['start-test'] : []}
+            actions={{ 'start-test': ['开始测试', startQuiz] }}
+          />
+          {done && (
+            <button
+              className="fq-pill fq-home-result"
+              onClick={() => go('result')}
+            >
+              查看花卡 →
+            </button>
           )}
+          <ActionStrip
+            scene="01-home"
+            actions={{
+              rules: ['活动规则', () => go('rules')],
+              'prize-gallery': ['奖品图鉴', openGallery],
+              'my-prizes': ['我的奖品', () => go('prizes')],
+            }}
+          />
+        </>
+      )
+  }
+
+  return (
+    <main className="fq-screen">
+      <div className="fq-frame">
+        <DesignStage height={1624} className="fq-canvas">
+          <div
+            key={page === 'quiz' ? 'quiz-' + index : page}
+            className={'fq-scene fq-scene-' + page}
+            inert={overlay ? true : undefined}
+          >
+            {scene}
+          </div>
         </DesignStage>
       </div>
-      {error && (
-        <button
-          role="alert"
-          className={'fq-toast' + (page === 'draw' ? ' fq-toast-center' : '')}
-          onClick={() => (data ? setError('') : location.reload())}
-        >
-          {error}
-          {!data ? ' · 点击重试' : ''}
+      {(error || blockedMessage) && (
+        <button role="alert" className="fq-toast" onClick={() => setError('')}>
+          {error || blockedMessage}
         </button>
       )}
-      {overlay && (
+      {overlay === 'share' && (
         <div
-          className="fq-mask fq-share-mask"
+          className="fq-mask"
           role="dialog"
           aria-modal="true"
-          onClick={() => {
-            if (overlay === 'share') setOverlay('')
-          }}
+          aria-label="分享提示"
         >
+          <button
+            type="button"
+            className="fq-dismiss"
+            aria-label="关闭分享提示"
+            onClick={() => setOverlay('')}
+          />
           <div className="fq-share-tip">
-            <span className="fq-share-tip-dots">···</span>
+            <span aria-hidden="true">··· ↗</span>
             <strong>点击右上角</strong>
             <span>分享给好友</span>
+          </div>
+        </div>
+      )}
+      {overlay === 'miss' && (
+        <div
+          className="fq-mask"
+          role="dialog"
+          aria-modal="true"
+          aria-label="抽奖结果"
+        >
+          <div className="fq-dialog">
+            <h2>谢谢参与</h2>
+            <p>剩余抽奖机会 {data.remaining} 次</p>
+            <button className="fq-pill" onClick={() => setOverlay('')}>
+              返回幸运机
+            </button>
+          </div>
+        </div>
+      )}
+      {overlay === 'save' && (
+        <div
+          className="fq-mask"
+          role="dialog"
+          aria-modal="true"
+          aria-label="保存图片"
+        >
+          <div className="fq-save">
+            <img
+              src={saveImage}
+              alt={page === 'voucher' ? '电子领取凭证' : '花语测试花卡'}
+            />
+            <p>长按图片保存</p>
+            <button className="fq-pill" onClick={() => setOverlay('')}>
+              返回
+            </button>
           </div>
         </div>
       )}

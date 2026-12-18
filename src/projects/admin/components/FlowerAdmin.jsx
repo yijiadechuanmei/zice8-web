@@ -349,9 +349,7 @@ function SettingsForm({ path, data }) {
         ))}
       </Space>
       <p className="flower-admin-hint">
-        8
-        个奖品位置与转盘固定对应。改名会同步更新中奖记录和凭证，盘面图片中的文字需在
-        OSS 同步修改。单项设为 0% 即暂停发放。
+        奖品图片按序号与幸运机对应。改名会同步更新中奖记录和凭证，图片请在 OSS 更新。单项设为 0% 即暂停发放。
       </p>
       <Table
         size="small"
