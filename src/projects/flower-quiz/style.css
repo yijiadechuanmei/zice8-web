@@ -332,6 +332,7 @@ button.fq-layer:not(.fq-option)::after {
   font-size: 21px;
 }
 .fq-reel {
+  --reel-cell: 188px;
   overflow: hidden;
   border-radius: 24px;
   background: #fefce9;
@@ -340,27 +341,37 @@ button.fq-layer:not(.fq-option)::after {
   position: absolute;
   inset: 0;
   content: '';
-  background: linear-gradient(
-    #745e333b,
-    transparent 27%,
-    transparent 73%,
-    #745e333b
-  );
+  background:
+    linear-gradient(
+      to bottom,
+      transparent calc(50% - var(--reel-cell) / 2),
+      #c6a45c calc(50% - var(--reel-cell) / 2),
+      #c6a45c calc(50% - var(--reel-cell) / 2 + 2px),
+      transparent calc(50% - var(--reel-cell) / 2 + 2px),
+      transparent calc(50% + var(--reel-cell) / 2 - 2px),
+      #c6a45c calc(50% + var(--reel-cell) / 2 - 2px),
+      #c6a45c calc(50% + var(--reel-cell) / 2),
+      transparent calc(50% + var(--reel-cell) / 2)
+    ),
+    linear-gradient(#745e333b, transparent 27%, transparent 73%, #745e333b);
 }
 .fq-reel-strip {
   position: absolute;
-  top: calc(50% - 156px);
+  top: calc(50% - var(--reel-cell) * 1.5);
   width: 100%;
 }
 .fq-reel-item {
   display: grid;
   place-items: center;
-  height: 104px;
+  height: var(--reel-cell);
   font-size: 26px;
 }
 .fq-reel-item img {
-  width: 90%;
-  height: 100px;
+  display: block;
+  width: 82%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
 }
 .fq-reel-strip.is-rolling {
   animation: fq-roll calc(500ms + var(--reel) * 75ms) linear infinite;
@@ -741,12 +752,12 @@ button.fq-layer:not(.fq-option)::after {
 }
 @keyframes fq-roll {
   to {
-    transform: translateY(-728px);
+    transform: translateY(calc(var(--reel-cell) * -7));
   }
 }
 @keyframes fq-stop {
   to {
-    transform: translateY(calc(-104px * var(--steps)));
+    transform: translateY(calc(var(--reel-cell) * -1 * var(--steps)));
   }
 }
 @keyframes fq-lever-rod {
@@ -833,6 +844,6 @@ button.fq-layer:not(.fq-option)::after {
     transition: none !important;
   }
   .fq-reel-strip.is-stopping {
-    transform: translateY(calc(-104px * var(--steps)));
+    transform: translateY(calc(var(--reel-cell) * -1 * var(--steps)));
   }
 }
