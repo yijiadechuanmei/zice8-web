@@ -490,7 +490,7 @@ export default function FlowerQuiz({ routeParams }) {
         longitude: 104.695316,
         name: '中国五冶集团绵阳观云和光雅居项目经理部',
         address: '四川省绵阳市涪城区园兴街8号',
-        scale: 28,
+        scale: 18,
         fail: () => setError('微信地图打开失败，请稍后重试'),
       })
     } catch {
