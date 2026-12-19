@@ -17,6 +17,24 @@ import { ActionStrip, Artwork, Draw, Quiz, VoucherFields } from './scenes'
 import { makeVoucher } from './voucher'
 import './style.css'
 
+const destination = {
+  latitude: 31.492915,
+  longitude: 104.695316,
+  name: '中国五冶集团绵阳观云和光雅居项目经理部',
+  address: '四川省绵阳市涪城区园兴街8号',
+}
+
+// 腾讯地图 URI 会先解码再重定向，分隔符需要保留到标注页才能解析出名称和地址。
+const mapQuery = new URLSearchParams({
+  marker: [
+    `coord:${destination.latitude},${destination.longitude}`,
+    `title:${destination.name}`,
+    `addr:${destination.address}`,
+  ].join('%3B'),
+  referer: 'zice8',
+  showDownload: '0',
+})
+
 // Fit the reference canvas to the available height as well as the width.
 // WeChat can reduce the viewport after the first authorization.
 function FlowerStage({ children }) {
@@ -486,10 +504,7 @@ export default function FlowerQuiz({ routeParams }) {
     }
     try {
       window.wx.openLocation({
-        latitude: 31.492915,
-        longitude: 104.695316,
-        name: '中国五冶集团绵阳观云和光雅居项目经理部',
-        address: '四川省绵阳市涪城区园兴街8号',
+        ...destination,
         scale: 18,
         fail: () => setError('微信地图打开失败，请稍后重试'),
       })
@@ -717,7 +732,7 @@ export default function FlowerQuiz({ routeParams }) {
             actions={{
               'save-voucher': ['保存电子凭证', saveVoucher, savingVoucher],
               'back-to-prizes': ['返回我的奖品', () => go('prizes')],
-              'navigation-v4': ['一键导航', openNavigation],
+              'navigation-v4': ['一键导航', () => setOverlay('map')],
             }}
           />
           <VoucherFields prize={prize} />
@@ -786,6 +801,25 @@ export default function FlowerQuiz({ routeParams }) {
         <button role="alert" className="fq-toast" onClick={() => setError('')}>
           {error || blockedMessage}
         </button>
+      )}
+      {overlay === 'map' && (
+        <div className="fq-mask" role="dialog" aria-modal="true" aria-label="到访位置">
+          <div className="fq-dialog fq-map">
+            <header>
+              <strong>{destination.address}</strong>
+              <button aria-label="关闭地图" onClick={() => setOverlay('')}>×</button>
+            </header>
+            <iframe
+              title="到访地点周边街道"
+              src={`https://apis.map.qq.com/uri/v1/marker?${mapQuery}`}
+              referrerPolicy="no-referrer"
+              allow="geolocation 'none'"
+            />
+            <button className="fq-pill" onClick={openNavigation}>
+              打开微信导航
+            </button>
+          </div>
+        </div>
       )}
       {overlay === 'share' && (
         <div
