@@ -492,7 +492,7 @@ export default function FlowerQuiz({ routeParams }) {
           <img
             className="fq-rules-poster"
             src={asset(base, '02-rules', 'rules-frame-full')}
-            alt="活动规则。参与规则，完成 3 道花语测试，即可获得初始 1 次抽奖机会，分享链接邀请好友完成测试，可额外增加 1 次抽奖机会，每人最多共 2 次抽奖机会。兑奖说明，中奖后填写姓名、手机号、到访日期完成预约，请于活动有效期内凭活动电子凭证至现场领取奖品，逾期未领取视为自动放弃，奖品以现场实物为准，不支持更换、退换。核销时间，2026 年 12 月 26 日至 2027 年 1 月 3 日。核销地点，观云和光｜云光美学馆。本活动最终解释权归主办方所有。"
+            alt="活动规则。完成花语测试可获得一次抽奖机会，分享链接邀请好友完成测试可额外获得一次抽奖机会，每人最多可抽奖三次。中奖后填写姓名、手机号、到访日期完成预约，凭电子凭证至现场领取奖品。核销时间为 2026 年 12 月 26 日至 2027 年 1 月 3 日，每日 10:00 至 17:00。核销地点为观云和光｜云光美学馆。"
           />
         </>
       )
@@ -599,6 +599,7 @@ export default function FlowerQuiz({ routeParams }) {
         <Artwork
           base={base}
           scene="12-prize-gallery"
+          omit={['gallery-heading', 'prize-frame', 'prizes']}
           actions={{
             back: ['返回', () => go(galleryFrom)],
             'enter-draw': ['去抽奖', () => go('draw')],

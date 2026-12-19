@@ -8,22 +8,32 @@ export const resultPages = {
   鸢尾: '11-result-iris',
 }
 export const quizPages = ['03-quiz-one', '04-quiz-two', '05-quiz-three']
-export const prizeByResult = { 1: 1, 2: 2, 3: 3, 4: 4, 6: 5, 9: 6, 8: 7 }
+export const prizeByResult = { 1: 1, 2: 2, 3: 3, 4: 4, 6: 5, 9: 6, 8: 7, 7: 8 }
 export const spinDuration = 2250
 
+const refreshedAssets = new Set([
+  '01-home-logo-top',
+  '01-home-headline',
+  '01-home-event-logo',
+  '02-rules-rules-frame-full',
+  '16-confirmation-save-voucher',
+  '16-confirmation-back-to-prizes',
+])
+
 export function asset(base, page, name) {
-  return base + page + '-' + name + '.webp'
+  const file = page + '-' + name
+  return base + file + '.webp' + (refreshedAssets.has(file) ? '?v=3' : '')
 }
 
 export const layers = {
   '01-home': [
     ['background', 0, 0, 750, 1624],
-    ['logo-top', 279, 72, 192, 60],
+    ['logo-top', 279, 206, 192, 61],
     ['logo-bottom', 286, 1536, 187, 38],
     ['frame', 45, 150, 667, 1096],
-    ['event-logo', 292, 200, 168, 61],
+    ['event-logo', 294, 320, 168, 61],
     ['event-date', 218, 1047, 314, 99],
-    ['headline', 113, 347, 516, 390],
+    ['headline', 135, 398, 472, 344],
     ['start-test', 219, 1301, 320, 77],
     ['home-actions', 133, 1412, 493, 67],
   ],
@@ -38,18 +48,21 @@ export const layers = {
   ],
   '03-quiz-one': [
     ['background', 0, 0, 750, 1624],
+    ['art-v3', -96, -4, 916, 1628],
     ['logo-bottom', 254, 1493, 254, 55],
     ['back-home', 123, 1266, 163, 77],
     ['next', 305, 1266, 320, 77],
   ],
   '04-quiz-two': [
     ['background', 0, 0, 750, 1624],
+    ['art-v3', -106, -4, 943, 1628],
     ['logo-bottom', 248, 1493, 254, 55],
     ['previous', 123, 1222, 163, 77],
     ['next', 305, 1222, 320, 78],
   ],
   '05-quiz-three': [
     ['background', 0, 0, 750, 1624],
+    ['art-v3', -72, -22, 854, 1646],
     ['logo-bottom', 248, 1493, 254, 55],
     ['previous', 123, 1224, 163, 77],
     ['reveal-result', 305, 1224, 320, 77],
@@ -107,6 +120,7 @@ export const layers = {
     ['logo-bottom', 243, 1444, 264, 78],
     ['title', 313, 87, 124, 30],
     ['back', 101, 93, 32, 17],
+    ['art-v3', 108, 187, 518, 994],
     ['gallery-heading', 84, 194, 581, 284],
     ['prize-frame', 44, 560, 657, 564],
     ['prizes', 70, 627, 602, 439],
@@ -141,9 +155,7 @@ export const layers = {
   '16-confirmation': [
     ['background', 0, 0, 750, 1624],
     ['logo-top', 228, 55, 264, 78],
-    ['voucher-frame', 47, 261, 659, 862],
-    ['voucher-brand', 286, 858, 173, 211],
-    ['voucher-labels', 143, 307, 344, 437],
+    ['voucher-art-v3', 64, 270, 626, 830],
     ['save-voucher', 118, 1190, 240, 58],
     ['back-to-prizes', 393, 1190, 239, 58],
   ],
@@ -254,30 +266,16 @@ export const questionLayouts = [
   },
 ]
 
-export const giftImages = {
-  1: {
-    reel: 'reels-02-raspberry-coffee-cups.webp',
-    winner: 'winners-02-raspberry-coffee-cups.webp',
-  },
-  2: {
-    reel: 'reels-03-aroma-music-box.webp',
-    winner: 'winners-03-aroma-music-box.webp',
-  },
-  3: {
-    reel: 'reels-04-flower-pillow.webp',
-    winner: 'winners-04-flower-pillow.webp',
-  },
-  4: { reel: 'reels-05-dog-pillow.webp', winner: 'winners-05-dog-pillow.webp' },
-  5: {
-    reel: 'reels-06-trekking-poles.webp',
-    winner: 'winners-06-trekking-poles.webp',
-  },
-  6: {
-    reel: 'reels-07-coffee-tumbler.webp',
-    winner: 'winners-07-coffee-tumbler.webp',
-  },
-  7: {
-    reel: 'reels-01-farm-blind-box.webp',
-    winner: 'winners-01-farm-blind-box.webp',
-  },
-}
+export const giftImages = Object.fromEntries([
+  '02-raspberry-coffee-cups',
+  '03-aroma-music-box',
+  '04-flower-pillow',
+  '05-dog-pillow',
+  '06-trekking-poles',
+  '07-coffee-tumbler',
+  '01-farm-blind-box',
+  '08-surprise-gift',
+].map((name, i) => [i + 1, {
+  reel: 'reels-v3-' + name + '.webp',
+  winner: 'winners-v3-' + name + '.webp',
+}]))

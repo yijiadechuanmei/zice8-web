@@ -1,11 +1,11 @@
 import { asset, layers } from './layout'
 
 export const fieldLabels = ['奖品', '姓名', '手机', '日期', '凭证']
-// Vertical centres of the labels in voucher-labels.webp on the design canvas.
-export const fieldPositions = [500, 558, 617, 676, 734]
+// Vertical centres of the labels in the updated voucher artwork.
+export const fieldPositions = [464, 518, 572, 626, 680]
 export const voucherFont = '23px Arial, "PingFang SC", "Microsoft YaHei", sans-serif'
 export const voucherLineHeight = 24
-const fieldWidth = 430
+const fieldWidth = 360
 
 export function voucherValues(prize) {
   return [
@@ -72,10 +72,10 @@ async function loadVoucherImage(base, scene, name) {
 
 export async function makeVoucher(base, prize) {
   const scene = '16-confirmation'
-  const frame = layers[scene].find(([name]) => name === 'voucher-frame')
+  const frame = layers[scene].find(([name]) => name === 'voucher-art-v3')
   const [, left, top, width, height] = frame
   const items = layers[scene].filter(
-    ([name]) => ['voucher-frame', 'voucher-brand', 'voucher-labels'].includes(name),
+    ([name]) => name === 'voucher-art-v3',
   )
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -93,7 +93,7 @@ export async function makeVoucher(base, prize) {
   ctx.font = voucherFont
   voucherLines(prize).forEach((lines, i) => {
     lines.forEach((line, j) => {
-      ctx.fillText(line, 217 - left, fieldPositions[i] - top + j * voucherLineHeight)
+      ctx.fillText(line, 210 - left, fieldPositions[i] - top + j * voucherLineHeight)
     })
   })
   return canvas.toDataURL('image/png')

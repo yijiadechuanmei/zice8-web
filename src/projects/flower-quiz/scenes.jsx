@@ -225,11 +225,11 @@ export function Draw({
       />
       <div className="fq-draw-links">
         <button disabled={busy} onClick={() => go('prizes')}>
-          <img src={asset(base, '13-draw', 'my-prizes')} alt="我的奖品" />
+          <img src={asset(base, '13-draw', 'my-prizes-v3')} alt="我的奖品" />
         </button>
         {done ? (
           <button disabled={busy} onClick={goBack}>
-            <img src={asset(base, '13-draw', 'back-to-card')} alt="返回花卡" />
+            <img src={asset(base, '13-draw', 'back-to-card-v3')} alt="返回花卡" />
           </button>
         ) : (
           <button className="fq-pill" disabled={busy} onClick={goBack}>
@@ -237,7 +237,7 @@ export function Draw({
           </button>
         )}
         <button disabled={busy} onClick={onShare}>
-          <img src={asset(base, '13-draw', 'share')} alt="分享好友" />
+          <img src={asset(base, '13-draw', 'share-v3')} alt="分享好友赢机会" />
         </button>
       </div>
       {busy && (

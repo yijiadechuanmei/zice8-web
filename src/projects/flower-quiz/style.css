@@ -625,8 +625,8 @@ button.fq-layer:not(.fq-option)::after {
 .fq-voucher-value {
   position: absolute;
   transform: translateY(calc(var(--voucher-drop) - 12px));
-  left: 217px;
-  width: 430px;
+  left: 210px;
+  width: 360px;
   text-align: left;
   color: #253e25;
   font: 23px/24px Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
