@@ -230,6 +230,15 @@ button.fq-layer:not(.fq-option)::after {
 .fq-rules-content p {
   margin: 0;
 }
+.fq-rules-poster {
+  position: absolute;
+  top: calc(263px - var(--rules-lift));
+  left: 56px;
+  width: 634px;
+  height: auto;
+  display: block;
+  animation: fq-lift-in 420ms ease-out both;
+}
 .fq-question-heading {
   position: absolute;
   left: 103px;

@@ -486,23 +486,14 @@ export default function FlowerQuiz({ routeParams }) {
           <Artwork
             base={base}
             scene="02-rules"
-            omit={['rules-content']}
+            omit={['rules-frame', 'rules-content']}
             actions={{ 'back-home': ['返回主页', () => go('home')] }}
           />
-          <article className="fq-rules-content">
-            <h1>活动规则</h1>
-            <h2>参与规则</h2>
-            <p>
-              完成 3 道测试题可获得 1 次抽奖机会。每邀请 1 位好友完成测试，增加
-              1 次机会，邀请奖励最多 2 次，每人累计最多 3 次抽奖机会。
-            </p>
-            <h2>兑奖说明</h2>
-            <p>
-              中奖后填写姓名、手机号和到访日期完成预约，并于预约日出示电子凭证领取。奖品以现场实物为准。
-            </p>
-            <h2>核销地点</h2>
-            <p>观云和光｜云光美学馆</p>
-          </article>
+          <img
+            className="fq-rules-poster"
+            src={asset(base, '02-rules', 'rules-frame-full')}
+            alt="活动规则。参与规则，完成 3 道花语测试，即可获得初始 1 次抽奖机会，分享链接邀请好友完成测试，可额外增加 1 次抽奖机会，每人最多共 2 次抽奖机会。兑奖说明，中奖后填写姓名、手机号、到访日期完成预约，请于活动有效期内凭活动电子凭证至现场领取奖品，逾期未领取视为自动放弃，奖品以现场实物为准，不支持更换、退换。核销时间，2026 年 12 月 26 日至 2027 年 1 月 3 日。核销地点，观云和光｜云光美学馆。本活动最终解释权归主办方所有。"
+          />
         </>
       )
       break
