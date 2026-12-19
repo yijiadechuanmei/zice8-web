@@ -191,7 +191,7 @@ export function Draw({
       <Artwork
         base={base}
         scene="13-draw"
-        omit={['my-prizes', 'back-to-card', 'share', 'slot-lever']}
+        omit={['my-prizes', 'back-to-card', 'share', 'slot-lever', 'draw-instructions']}
         before={{ 'slot-machine': <Reels base={base} spin={spin} /> }}
       />
       <button

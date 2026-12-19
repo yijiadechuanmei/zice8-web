@@ -478,6 +478,11 @@ export default function FlowerQuiz({ routeParams }) {
     }
   }
 
+  function openNavigation() {
+    const keyword = encodeURIComponent('观云和光 云光美学馆')
+    window.location.href = `https://uri.amap.com/search?keyword=${keyword}&callnative=1`
+  }
+
   let scene
   switch (page) {
     case 'rules':
@@ -697,6 +702,7 @@ export default function FlowerQuiz({ routeParams }) {
             actions={{
               'save-voucher': ['保存电子凭证', saveVoucher, savingVoucher],
               'back-to-prizes': ['返回我的奖品', () => go('prizes')],
+              'navigation-v4': ['一键导航', openNavigation],
             }}
           />
           <VoucherFields prize={prize} />

@@ -22,18 +22,19 @@ const refreshedAssets = new Set([
 
 export function asset(base, page, name) {
   const file = page + '-' + name
-  return base + file + '.webp' + (refreshedAssets.has(file) ? '?v=3' : '')
+  const version = file === '01-home-headline' ? '?v=4' : refreshedAssets.has(file) ? '?v=3' : ''
+  return base + file + '.webp' + version
 }
 
 export const layers = {
   '01-home': [
     ['background', 0, 0, 750, 1624],
-    ['logo-top', 279, 206, 192, 61],
     ['logo-bottom', 286, 1536, 187, 38],
     ['frame', 45, 150, 667, 1096],
+    ['logo-top', 279, 206, 192, 61],
     ['event-logo', 294, 320, 168, 61],
     ['event-date', 218, 1047, 314, 99],
-    ['headline', 135, 398, 472, 344],
+    ['headline', 114, 385, 513, 385],
     ['start-test', 219, 1301, 320, 77],
     ['home-actions', 133, 1412, 493, 67],
   ],
@@ -124,7 +125,7 @@ export const layers = {
     ['gallery-heading', 84, 194, 581, 284],
     ['prize-frame', 44, 560, 657, 564],
     ['prizes', 70, 627, 602, 439],
-    ['enter-draw', 124, 1188, 503, 78],
+    ['enter-draw', 124, 1253, 503, 78],
   ],
   '13-draw': [
     ['background', 0, 0, 750, 1624],
@@ -156,8 +157,9 @@ export const layers = {
     ['background', 0, 0, 750, 1624],
     ['logo-top', 228, 55, 264, 78],
     ['voucher-art-v3', 64, 270, 626, 830],
-    ['save-voucher', 118, 1190, 240, 58],
-    ['back-to-prizes', 393, 1190, 239, 58],
+    ['save-voucher', 80, 1194, 188, 50],
+    ['back-to-prizes', 290, 1194, 188, 50],
+    ['navigation-v4', 496, 1194, 144, 50],
   ],
 }
 
