@@ -202,6 +202,7 @@ export default function FlowerQuiz({ routeParams }) {
   const [galleryFrom, setGalleryFrom] = useState('home')
   const [saveImage, setSaveImage] = useState('')
   const [savingVoucher, setSavingVoucher] = useState(false)
+  const [wechatStatus, setWechatStatus] = useState(null)
   const [shareCode, setShareCode] = useState('')
   const [incomingInvite] = useState(() =>
     new URLSearchParams(location.search).get('invite'),
@@ -236,7 +237,7 @@ export default function FlowerQuiz({ routeParams }) {
     if (share && window.location.href !== share.shareLink)
       window.history.replaceState(window.history.state, '', share.shareLink)
   }, [share])
-  useWechatShare(key, share)
+  useWechatShare(key, share, setWechatStatus)
 
   useEffect(() => {
     // Warm the font used by the rules, quiz and reservation screens.
@@ -479,8 +480,22 @@ export default function FlowerQuiz({ routeParams }) {
   }
 
   function openNavigation() {
-    const keyword = encodeURIComponent('观云和光 云光美学馆')
-    window.location.href = `https://uri.amap.com/search?keyword=${keyword}&callnative=1`
+    if (wechatStatus?.wxConfigStatus !== 'success' || !window.wx?.openLocation) {
+      setError('微信地图尚未就绪，请在微信内稍后重试')
+      return
+    }
+    try {
+      window.wx.openLocation({
+        latitude: 31.492915,
+        longitude: 104.695316,
+        name: '中国五冶集团绵阳观云和光雅居项目经理部',
+        address: '四川省绵阳市涪城区园兴街8号',
+        scale: 28,
+        fail: () => setError('微信地图打开失败，请稍后重试'),
+      })
+    } catch {
+      setError('微信地图打开失败，请稍后重试')
+    }
   }
 
   let scene

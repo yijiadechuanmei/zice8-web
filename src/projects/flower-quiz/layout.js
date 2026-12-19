@@ -125,7 +125,7 @@ export const layers = {
     ['gallery-heading', 84, 194, 581, 284],
     ['prize-frame', 44, 560, 657, 564],
     ['prizes', 70, 627, 602, 439],
-    ['enter-draw', 124, 1253, 503, 78],
+    ['enter-draw', 124, 1233, 503, 78],
   ],
   '13-draw': [
     ['background', 0, 0, 750, 1624],
