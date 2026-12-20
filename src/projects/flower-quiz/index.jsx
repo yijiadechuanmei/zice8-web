@@ -508,8 +508,8 @@ export default function FlowerQuiz({ routeParams }) {
     case 'landing':
       scene = (
         <div className="fq-landing">
-          <img src={base + '00-title-flower-cover-v6.webp'} alt="观云和光" />
-          <button className="fq-pill" onClick={() => go('home')}>进入活动 →</button>
+          <img src={base + '00-home-activity-cover-v7.webp'} alt="观云和光 实景盛启" />
+          <button type="button" className="fq-landing-enter" aria-label="点击抽奖赢好礼" onClick={() => go('home')} />
         </div>
       )
       break
