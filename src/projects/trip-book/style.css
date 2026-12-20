@@ -189,3 +189,97 @@
   .trip-book__materials button { height: max(8cqw, 44px); font-size: 3cqw; }
   .trip-book__arrow { width: 3cqw; right: 3cqw; }
 }
+
+.trip-book__dialog {
+  width: min(88vw, 580px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #efd4ab;
+  border-radius: clamp(18px, 5vw, 30px);
+  background: #fff9ef;
+  box-shadow: 0 16px 48px #35170e30;
+  color: #923813;
+}
+
+.trip-book__dialog::backdrop {
+  background: #25160880;
+}
+
+.trip-book__dialog section {
+  padding: clamp(22px, 7vw, 42px) 7%;
+  background: linear-gradient(#fff9ef80, #fff9ef 33%), url('./paper.webp') top center / 100% auto;
+}
+
+.trip-book__dialog h2 {
+  margin-bottom: clamp(18px, 5.5vw, 32px);
+  text-align: center;
+  font-size: clamp(20px, 5.6vw, 34px);
+  letter-spacing: .08em;
+}
+
+.trip-book__close {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #92512e;
+  cursor: pointer;
+}
+
+.trip-book__close svg {
+  width: 21px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.7;
+}
+
+.trip-book__close:focus-visible {
+  outline: 1px solid #ba7339;
+  outline-offset: -6px;
+  border-radius: 50%;
+}
+
+.trip-book__dialog .trip-book__materials {
+  width: 100%;
+  margin: 0;
+  gap: clamp(10px, 3.2vw, 20px);
+}
+
+.trip-book__dialog .trip-book__materials button {
+  height: clamp(44px, 12.5vw, 78px);
+  border-radius: 100px;
+  font-size: clamp(16px, 4.4vw, 27px);
+  letter-spacing: .04em;
+  text-indent: .04em;
+  box-shadow: inset 0 0 0 2px #fffaf1, 0 3px 9px #ad5a1414;
+}
+
+.trip-book__dialog .trip-book__arrow {
+  right: 6%;
+  width: 1em;
+}
+
+.trip-book__dialog .trip-book__notice {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (max-height: 680px) {
+  .trip-book__dialog section { padding: 16px; }
+  .trip-book__dialog h2 { margin-bottom: 12px; font-size: 20px; }
+  .trip-book__dialog .trip-book__materials { gap: 8px; }
+  .trip-book__dialog .trip-book__materials button { height: 44px; font-size: 16px; }
+}
+
+@media (max-height: 370px) and (orientation: landscape) {
+  .trip-book__dialog .trip-book__materials { grid-template-columns: 1fr 1fr; }
+  .trip-book__dialog .trip-book__materials button:first-child { grid-column: 1 / -1; }
+  .trip-book__dialog .trip-book__arrow { display: none; }
+}

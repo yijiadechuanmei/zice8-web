@@ -3,7 +3,34 @@ import { request } from '../../shared/api/request'
 import title from './title.svg'
 import './style.css'
 
-const materials = ['汇报材料', '宣传折页', '岗位作业指导书']
+const guideTitle = '岗位作业指导书'
+const materials = ['汇报材料', '宣传折页', guideTitle]
+const guides = [
+  '商务座列车员',
+  '复兴号动车组列车长',
+  '复兴号动车组列车员',
+  '和谐号动车组列车长',
+  '和谐号动车组列车员',
+]
+
+function MaterialList({ items, onSelect }) {
+  return (
+    <div className="trip-book__materials">
+      {items.map((label) => (
+        <button
+          key={label}
+          aria-haspopup={label === guideTitle ? 'dialog' : undefined}
+          onClick={() => onSelect(label)}
+        >
+          {label}
+          <svg className="trip-book__arrow" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="m12 6 10 10-10 10" />
+          </svg>
+        </button>
+      ))}
+    </div>
+  )
+}
 
 function HomeVideo({ activityKey }) {
   const [videoUrl, setVideoUrl] = useState()
@@ -35,13 +62,20 @@ function HomeVideo({ activityKey }) {
 
 export default function TripBookProject({ routeParams }) {
   const [notice, setNotice] = useState('')
+  const dialog = useRef(null)
   const timer = useRef()
   useEffect(() => () => clearTimeout(timer.current), [])
 
   function showNotice(label) {
     clearTimeout(timer.current)
-    setNotice(`${label}，敬请期待`)
+    setNotice(label)
     timer.current = setTimeout(() => setNotice(''), 1800)
+  }
+
+  function openMaterial(label) {
+    if (label !== guideTitle) return showNotice(label)
+    setNotice('')
+    dialog.current.showModal()
   }
 
   return (
@@ -53,19 +87,34 @@ export default function TripBookProject({ routeParams }) {
             <p>2026年襄阳客运段标准化规范化建设</p>
           </header>
           <HomeVideo activityKey={routeParams.activityKey} />
-          <div className="trip-book__materials">
-            {materials.map((label) => (
-              <button key={label} onClick={() => showNotice(label)}>
-                {label}
-                <svg className="trip-book__arrow" viewBox="0 0 32 32" aria-hidden="true">
-                  <path d="m12 6 10 10-10 10" />
-                </svg>
-              </button>
-            ))}
-          </div>
+          <MaterialList items={materials} onSelect={openMaterial} />
         </div>
       </div>
-      <div className="trip-book__notice" role="status">{notice}</div>
+      <div className="trip-book__notice" role="status">
+        {materials.includes(notice) && `${notice}，敬请期待`}
+      </div>
+      <dialog
+        ref={dialog}
+        className="trip-book__dialog"
+        aria-labelledby="trip-book-guide-title"
+        onClose={() => setNotice('')}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current.close()
+        }}
+      >
+        <section>
+          <h2 id="trip-book-guide-title">{guideTitle}</h2>
+          <button className="trip-book__close" aria-label="关闭" onClick={() => dialog.current.close()}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 5l14 14M19 5 5 19" />
+            </svg>
+          </button>
+          <MaterialList items={guides} onSelect={showNotice} />
+          <div className="trip-book__notice" role="status">
+            {guides.includes(notice) && `${notice}，敬请期待`}
+          </div>
+        </section>
+      </dialog>
     </main>
   )
 }
