@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { request } from '../../shared/api/request'
 import { trackPageView } from '../../shared/analytics'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
+import { getTokenFromUrl } from '../../shared/utils/url'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
 import {
   asset,
@@ -212,6 +213,8 @@ export default function FlowerQuiz({ routeParams }) {
   const [incomingInvite] = useState(() =>
     new URLSearchParams(location.search).get('invite'),
   )
+  // useWechatAuth removes the callback token before the entry request runs.
+  const [fromOAuth] = useState(() => Boolean(getTokenFromUrl()))
   const pending = useRef(false)
   const { authReady, blockedMessage, reauth } = useWechatAuth(key, config, {
     blockSnapshotUser: true,
@@ -280,6 +283,15 @@ export default function FlowerQuiz({ routeParams }) {
       })
       .then((d) => {
         if (!live) return
+        // Preserve the incoming invitation on redirect. A completed OAuth
+        // round must not trigger another one if WeChat returned partial data.
+        if (
+          !fromOAuth &&
+          d.needsWechatProfile &&
+          (config.requireUserinfo || config.oauthScope === 'snsapi_userinfo') &&
+          reauth('missing-wechat-profile')
+        )
+          return
         setShareCode(d.shareCode || d.inviteCode || '')
         setData(d)
       })
@@ -289,11 +301,11 @@ export default function FlowerQuiz({ routeParams }) {
     return () => {
       live = false
     }
-  }, [authReady, path, reauth, incomingInvite])
+  }, [authReady, path, reauth, incomingInvite, config, fromOAuth])
   useEffect(() => {
-    if (authReady)
+    if (dataReady)
       trackPageView(key, '/flower-quiz', { activityType: 'flower_quiz' })
-  }, [authReady, key])
+  }, [dataReady, key])
   useEffect(() => {
     if (!dataReady || busy) return
     let live = true
