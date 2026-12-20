@@ -493,8 +493,8 @@ export default function FlowerQuiz({ routeParams }) {
       window.wx.openLocation({
         latitude: 31.492915,
         longitude: 104.695316,
-        name: '中国五冶集团绵阳观云和光雅居项目经理部',
-        address: '四川省绵阳市涪城区园兴街8号',
+        name: '科发·观云和光雅居',
+        address: '四川省绵阳市涪城区创业园街道八角社区',
         scale: navigationScale,
         fail: () => setError('微信地图打开失败，请稍后重试'),
       })
