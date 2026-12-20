@@ -235,7 +235,7 @@ export default function FlowerQuiz({ routeParams }) {
     return {
       ...config,
       shareLink: link.href,
-      shareImage: asset(base, '01-home', 'headline'),
+      shareImage: config.shareImage || asset(base, '01-home', 'headline'),
     }
   }, [base, config, linkCode])
   useLayoutEffect(() => {
