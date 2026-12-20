@@ -191,7 +191,7 @@ export default function FlowerQuiz({ routeParams }) {
   const path = '/flower-quiz/' + encodeURIComponent(key)
   const [config, setConfig] = useState(null)
   const [data, setData] = useState(null)
-  const [page, setPage] = useState('home')
+  const [page, setPage] = useState('landing')
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState([])
   const [error, setError] = useState('')
@@ -505,6 +505,14 @@ export default function FlowerQuiz({ routeParams }) {
 
   let scene
   switch (page) {
+    case 'landing':
+      scene = (
+        <div className="fq-landing">
+          <img src={base + '00-title-flower-cover-v6.webp'} alt="观云和光" />
+          <button className="fq-pill" onClick={() => go('home')}>进入活动 →</button>
+        </div>
+      )
+      break
     case 'rules':
       scene = (
         <>
@@ -759,6 +767,7 @@ export default function FlowerQuiz({ routeParams }) {
   }
 
   const backgroundScene = {
+    landing: '01-home',
     home: '01-home',
     rules: '02-rules',
     quiz: quizPages[index],
