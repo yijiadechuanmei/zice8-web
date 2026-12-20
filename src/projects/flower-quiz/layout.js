@@ -12,10 +12,8 @@ export const prizeByResult = { 1: 1, 2: 2, 3: 3, 4: 4, 6: 5, 9: 6, 8: 7, 7: 8 }
 export const spinDuration = 2250
 
 const refreshedAssets = new Set([
-  '01-home-logo-top',
   '01-home-headline',
   '01-home-event-logo',
-  '02-rules-rules-frame-full',
   '16-confirmation-save-voucher',
   '16-confirmation-back-to-prizes',
 ])
@@ -27,24 +25,30 @@ export function asset(base, page, name) {
 }
 
 export const layers = {
+  '00-home': [
+    ['partners-v8', 55, 95, 641, 51],
+    ['area-v8', 90, 858, 582, 33],
+    ['date-v8', 140, 644, 458, 132],
+    ['title-v8', 156, 345, 412, 262],
+    ['enter-v8', 200, 1028, 324, 82],
+  ],
   '01-home': [
-    ['background', 0, 0, 750, 1624],
-    ['logo-bottom', 286, 1536, 187, 38],
-    ['frame', 45, 150, 667, 1096],
-    ['logo-top', 279, 206, 192, 61],
-    ['event-logo', 294, 320, 168, 61],
-    ['event-date', 218, 1047, 314, 99],
-    ['headline', 114, 385, 513, 385],
-    ['start-test', 219, 1301, 320, 77],
-    ['home-actions', 133, 1412, 493, 67],
+    ['flowers-v8', 88, 438, 570, 666],
+    ['frame-v8', 46, 152, 664, 1092],
+    ['brand-v8', 279, 206, 192, 61],
+    ['wordmark-v8', 286, 1463, 187, 38],
+    ['title-v8', 114, 385, 513, 385],
+    ['start-v8', 242, 1053, 259, 82],
+    ['rules-v8', 84, 1313, 162, 56],
+    ['gallery-v8', 294, 1313, 162, 56],
+    ['prizes-v8', 504, 1313, 162, 56],
   ],
   '02-rules': [
     ['background', 0, 0, 750, 1624],
     ['logo-top', 246, 76, 254, 54],
     ['logo-bottom', 232, 1476, 284, 58],
     ['event-logo', 290, 170, 168, 61],
-    ['rules-frame', 56, 263, 634, 966],
-    ['rules-content', 129, 329, 481, 635],
+    ['poster-v8', 57, 265, 631, 963],
     ['back-home', 219, 1301, 320, 77],
   ],
   '03-quiz-one': [
@@ -164,11 +168,6 @@ export const layers = {
 }
 
 export const hotzones = {
-  '01-home': [
-    ['rules', 133, 1412, 164, 67],
-    ['prize-gallery', 297, 1412, 165, 67],
-    ['my-prizes', 462, 1412, 164, 67],
-  ],
   '06-result-rose': [
     ['save-card', 144, 1270, 162, 55],
     ['share', 306, 1270, 161, 55],

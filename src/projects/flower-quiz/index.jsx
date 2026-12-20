@@ -282,7 +282,6 @@ export default function FlowerQuiz({ routeParams }) {
         if (!live) return
         setShareCode(d.shareCode || d.inviteCode || '')
         setData(d)
-        if (d.flower) setPage('result')
       })
       .catch((e) => {
         if (live && !(e.status === 401 && reauth())) setError(e.message)
@@ -307,7 +306,7 @@ export default function FlowerQuiz({ routeParams }) {
             // An admin cleared the participant, invalidating the previous share link.
             window.location.replace(window.location.pathname)
             return
-          } else if (!inviteCode && d.flower) {
+          } else if (page === 'quiz' && !inviteCode && d.flower) {
             setPage('result')
           } else if (
             page === 'quiz' &&
@@ -507,27 +506,29 @@ export default function FlowerQuiz({ routeParams }) {
   switch (page) {
     case 'landing':
       scene = (
-        <div className="fq-landing">
-          <img src={base + '00-home-activity-cover-v7.webp'} alt="观云和光 实景盛启" />
-          <button type="button" className="fq-landing-enter" aria-label="点击抽奖赢好礼" onClick={() => go('home')} />
-        </div>
+        <Artwork
+          base={base}
+          scene="00-home"
+          actions={{
+            'title-v8': ['观云和光 实景盛启'],
+            'date-v8': ['花的礼赞 12月26日 全城共鉴'],
+            'enter-v8': ['点击抽奖赢好礼', () => go('home')],
+          }}
+        />
       )
       break
     case 'rules':
       scene = (
-        <>
-          <Artwork
-            base={base}
-            scene="02-rules"
-            omit={['rules-frame', 'rules-content']}
-            actions={{ 'back-home': ['返回主页', () => go('home')] }}
-          />
-          <img
-            className="fq-rules-poster"
-            src={asset(base, '02-rules', 'rules-frame-full')}
-            alt="活动规则。完成花语测试可获得一次抽奖机会，分享链接邀请好友完成测试可额外获得一次抽奖机会，每人最多可抽奖三次。中奖后填写姓名、手机号、到访日期完成预约，凭电子凭证至现场领取奖品。核销时间为 2026 年 12 月 26 日至 2027 年 1 月 3 日，每日 10:00 至 17:00。核销地点为观云和光｜云光美学馆。"
-          />
-        </>
+        <Artwork
+          base={base}
+          scene="02-rules"
+          actions={{
+            'poster-v8': [
+              '活动规则。完成花语测试可获得一次抽奖机会，分享链接邀请好友完成测试可额外获得一次抽奖机会，每人最多可抽奖3次。中奖后填写姓名、手机号、到访日期完成预约，凭活动电子凭证至现场领取奖品。逾期未领取视为自动放弃，奖品以现场实物为准，不支持更换、退换。领奖时间为2026年12月26日至2027年1月3日，每日10:00至17:00。领奖地点为园艺山创新中心旁-观云和光云光美学馆。',
+            ],
+            'back-home': ['返回主页', () => go('landing')],
+          }}
+        />
       )
       break
     case 'quiz':
@@ -537,7 +538,7 @@ export default function FlowerQuiz({ routeParams }) {
             base={base}
             scene={quizPages[index]}
             actions={{
-              'back-home': ['回首页', () => go('home')],
+              'back-home': ['回首页', () => go('landing')],
               previous: [
                 '上一题',
                 () => {
@@ -716,7 +717,7 @@ export default function FlowerQuiz({ routeParams }) {
             )}
             <button
               className="fq-text"
-              onClick={() => go(done ? 'draw' : 'home')}
+              onClick={() => go(done ? 'draw' : 'landing')}
             >
               {done ? '返回抽奖' : '返回主页'}
             </button>
@@ -742,21 +743,24 @@ export default function FlowerQuiz({ routeParams }) {
       break
     default:
       scene = (
-        <>
-          <img className="fq-new-home" src={base + '01-home-new-v7.webp'} alt="测测您与哪朵花同频" />
-          <button className="fq-home-zone fq-home-start-zone" aria-label={done ? '查看花卡' : '开始测试'} onClick={done ? () => go('result') : startQuiz}>
-            {done && <span>查看花卡</span>}
-          </button>
-          <button className="fq-home-zone fq-home-rules-zone" aria-label="活动规则" onClick={() => go('rules')} />
-          <button className="fq-home-zone fq-home-gallery-zone" aria-label="奖品图鉴" onClick={openGallery} />
-          <button className="fq-home-zone fq-home-prizes-zone" aria-label="我的奖品" onClick={() => go('prizes')} />
-        </>
+        <Artwork
+          base={base}
+          scene="01-home"
+          actions={{
+            'title-v8': ['测测您与哪朵花同频'],
+            'start-v8': ['开始测试', done ? () => go('result') : startQuiz],
+            'rules-v8': ['活动规则', () => go('rules')],
+            'gallery-v8': ['奖品图鉴', openGallery],
+            'prizes-v8': ['我的奖品', () => go('prizes')],
+          }}
+        />
       )
   }
 
   const backgroundScene = {
-    landing: '01-home',
-    home: '01-home',
+    landing: '00-home',
+    // The original home background contains a second bouquet behind the frame.
+    home: '02-rules',
     rules: '02-rules',
     quiz: quizPages[index],
     result: resultScene,
@@ -766,13 +770,18 @@ export default function FlowerQuiz({ routeParams }) {
     reserve: '14-winner',
     prizes: '15-reservations',
     voucher: '16-confirmation',
-  }[page] || '01-home'
+  }[page]
+  const background = asset(
+    base,
+    backgroundScene,
+    page === 'landing' ? 'background-v8' : 'background',
+  )
 
   return (
     <main className="fq-screen">
       <div
-        className="fq-frame"
-        style={{ backgroundImage: `url("${asset(base, backgroundScene, 'background')}")` }}
+        className={page === 'landing' ? 'fq-frame fq-frame-landing' : 'fq-frame'}
+        style={{ backgroundImage: `url("${background}")` }}
       >
         <FlowerStage>
           <div
