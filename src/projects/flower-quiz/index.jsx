@@ -47,7 +47,8 @@ function FlowerStage({ children }) {
 
 function Reservation({ data, busy, onReserve, back, base }) {
   const { prize, config } = data
-  const expired = config.start > config.end
+  const { start, end } = config
+  const expired = !start || !end || start > end
   const [visitDate, setVisitDate] = useState('')
   const [dateOpen, setDateOpen] = useState(false)
   const pickerHost = useRef(null)
@@ -66,11 +67,7 @@ function Reservation({ data, busy, onReserve, back, base }) {
         className="fq-form"
         onSubmit={(e) => {
           e.preventDefault()
-          if (
-            !visitDate ||
-            visitDate < config.start ||
-            visitDate > config.end
-          ) {
+          if (!visitDate || visitDate < start || visitDate > end) {
             setDateOpen(true)
             return
           }
@@ -154,9 +151,9 @@ function Reservation({ data, busy, onReserve, back, base }) {
           cancelText="取消"
           confirmText="确定"
           precision="day"
-          min={dateValue(config.start)}
-          max={dateValue(config.end)}
-          defaultValue={dateValue(visitDate || config.start)}
+          min={dateValue(start)}
+          max={dateValue(end)}
+          defaultValue={dateValue(visitDate || start)}
           getContainer={() => pickerHost.current}
           renderLabel={(type, value) =>
             value + ({ year: '年', month: '月', day: '日' }[type] || '')
@@ -471,8 +468,9 @@ export default function FlowerQuiz({ routeParams }) {
       setError('抽奖次数不足')
       return
     }
-    if (closed || !data.config.enabled) {
-      setError(closed || '抽奖暂未开放，机会已保留')
+    // 以抽奖接口读取的最新开关为准，避免页面停留期间配置已更改。
+    if (closed) {
+      setError(closed)
       return
     }
     send('draw', { attempt: data.used + 1 })

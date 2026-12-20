@@ -63,7 +63,7 @@ function LayerGroup({ children, before, after }) {
   )
 }
 
-export function Hotspot({ rect, name, label, onClick, disabled }) {
+export function Hotspot({ rect, name, label, onClick, disabled, children }) {
   return (
     <button
       type="button"
@@ -72,7 +72,9 @@ export function Hotspot({ rect, name, label, onClick, disabled }) {
       style={position(...rect)}
       onClick={onClick}
       disabled={disabled}
-    />
+    >
+      {children}
+    </button>
   )
 }
 
@@ -154,7 +156,7 @@ export function Reels({ base, spin }) {
             'fq-reel-strip' +
             (final ? ' is-stopping' : spin.rolling ? ' is-rolling' : '')
           }
-          style={{ '--steps': strip.length - 3, '--reel': i }}
+          style={{ '--steps': strip.length - 3, '--reel': i, '--cycle': cycle.length }}
         >
           {strip.map((id, j) => (
             <div className="fq-reel-item" key={j}>
@@ -222,7 +224,13 @@ export function Draw({
         label="开始抽奖"
         disabled={busy}
         onClick={onDraw}
-      />
+      >
+        <span
+          className="fq-start-face"
+          aria-hidden="true"
+          style={{ backgroundImage: `url("${asset(base, '13-draw', 'slot-machine')}")` }}
+        />
+      </Hotspot>
       <div className="fq-draw-links">
         <button disabled={busy} onClick={() => go('prizes')}>
           <img src={asset(base, '13-draw', 'my-prizes-v3')} alt="我的奖品" />

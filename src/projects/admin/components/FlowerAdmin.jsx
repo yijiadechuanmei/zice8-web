@@ -57,7 +57,7 @@ const stockColumns = [
   { title: '总量', dataIndex: 'quantity' },
   { title: '已中奖', dataIndex: 'wins' },
   { title: '已占用', dataIndex: 'issued' },
-  { title: '剩余', render: (_, r) => r.quantity - r.issued },
+  { title: '剩余', render: (_, r) => Math.max(0, r.quantity - r.issued) },
   { title: '已预约', dataIndex: 'booked' },
   { title: '已领取', dataIndex: 'redeemed' },
 ]
@@ -320,20 +320,21 @@ function SettingsForm({ path, data }) {
     pool.some((p) => !p.name.trim()) ||
     new Set(pool.map((p) => p.name.trim())).size !== pool.length
   const badStock = pool.some(
-    (p) => !Number.isInteger(p.quantity) || p.quantity < p.issued,
+    (p) =>
+      !Number.isInteger(p.quantity) ||
+      p.quantity < 0 ||
+      (p.quantity > 0 && p.quantity < p.issued),
   )
   const problem = badNames
     ? '请填写不重复的奖品名称'
     : badStock
-      ? '总量不能低于已占用库存'
+      ? '总量可设为 0，非零时不能低于已占用库存'
       : total > 10000
         ? '中奖概率合计不能超过 100%'
-        : (draft.enabled || draft.start || draft.end) &&
+        : (draft.start || draft.end) &&
             (!draft.start || !draft.end || draft.start > draft.end)
           ? '请填写有效的预约起止日期'
-          : draft.enabled && !available
-            ? '开启抽奖至少需要一个有库存且概率大于 0 的奖品'
-            : ''
+          : ''
   function edit(i, changes) {
     setPool((rows) => rows.map((r, j) => (j === i ? { ...r, ...changes } : r)))
   }
@@ -392,7 +393,7 @@ function SettingsForm({ path, data }) {
         ))}
       </Space>
       <p className="flower-admin-hint">
-        奖品图片按序号与幸运机对应。改名会同步更新中奖记录和凭证，图片请在 OSS 更新。单项设为 0% 即暂停发放。
+        奖品图片按序号与幸运机对应。改名会同步更新中奖记录和凭证，图片请在 OSS 更新。总量可设为 0，已有中奖记录会保留。补货时，总量填写已占用数量加上新增可发份数。预约起止日仅限定到访日期，不影响抽奖时间。
       </p>
       <Table
         size="small"
@@ -420,7 +421,7 @@ function SettingsForm({ path, data }) {
             render: (_, p, i) => (
               <InputNumber
                 aria-label={'奖品总量' + p.prizeNo}
-                min={p.issued}
+                min={0}
                 max={2147483647}
                 precision={0}
                 value={p.quantity}
@@ -429,7 +430,11 @@ function SettingsForm({ path, data }) {
             ),
           },
           { title: '已占用', dataIndex: 'issued', width: 75 },
-          { title: '剩余', width: 70, render: (_, p) => p.quantity - p.issued },
+          {
+            title: '剩余',
+            width: 70,
+            render: (_, p) => Math.max(0, p.quantity - p.issued),
+          },
           {
             title: '中奖概率 (%)',
             width: 142,
@@ -482,7 +487,7 @@ function SettingsForm({ path, data }) {
             ' · 谢谢参与 ' +
             fmt(10000 - available)
         }
-        description="首次抽奖固定为谢谢参与，第 2、3 次按配置概率抽取，每人最多中奖 1 次。售罄奖品的概率计入谢谢参与。关闭抽奖保留用户机会，不影响已中奖用户预约。"
+        description="首次抽奖固定为谢谢参与，第 2、3 次按配置概率抽取，每人最多中奖 1 次。售罄奖品的概率计入谢谢参与。全部售罄或全部概率为 0% 时，普通抽奖照常扣次，100% 为谢谢参与。关闭抽奖会保留机会，不影响已中奖用户预约。"
       />
     </Card>
   )
