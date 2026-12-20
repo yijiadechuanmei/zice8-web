@@ -69,6 +69,50 @@
   --home-lift: 105px;
   --art-lift: 60px;
 }
+.fq-new-home,
+.fq-gallery-products {
+  position: absolute;
+  left: 0;
+  width: 750px;
+  height: 1624px;
+  pointer-events: none;
+}
+.fq-new-home {
+  top: -88px;
+}
+.fq-home-zone {
+  position: absolute;
+  border: 0;
+  background: transparent;
+  border-radius: 48px;
+}
+.fq-home-start-zone {
+  left: 242px;
+  top: 966px;
+  width: 259px;
+  height: 82px;
+}
+.fq-home-start-zone span {
+  display: block;
+  padding: 16px 0;
+  border-radius: 48px;
+  background: #91a877;
+  color: white;
+  font-size: 29px;
+}
+.fq-home-rules-zone,
+.fq-home-gallery-zone,
+.fq-home-prizes-zone {
+  top: 1228px;
+  width: 158px;
+  height: 58px;
+}
+.fq-home-rules-zone { left: 84px; }
+.fq-home-gallery-zone { left: 295px; }
+.fq-home-prizes-zone { left: 506px; }
+.fq-gallery-products {
+  top: -36px;
+}
 .fq-landing {
   position: absolute;
   inset: 0;

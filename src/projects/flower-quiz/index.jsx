@@ -629,15 +629,18 @@ export default function FlowerQuiz({ routeParams }) {
       break
     case 'gallery':
       scene = (
+        <>
         <Artwork
           base={base}
           scene="12-prize-gallery"
-          omit={['gallery-heading', 'prize-frame', 'prizes']}
+          omit={['art-v3', 'gallery-heading', 'prize-frame', 'prizes']}
           actions={{
             back: ['返回', () => go(galleryFrom)],
             'enter-draw': ['去抽奖', () => go('draw')],
           }}
         />
+        <img className="fq-gallery-products" src={base + '12-prize-gallery-products-v7.webp'} alt="八款奖品图鉴" />
+        </>
       )
       break
     case 'draw':
@@ -740,28 +743,13 @@ export default function FlowerQuiz({ routeParams }) {
     default:
       scene = (
         <>
-          <Artwork
-            base={base}
-            scene="01-home"
-            omit={done ? ['start-test'] : []}
-            actions={{ 'start-test': ['开始测试', startQuiz] }}
-          />
-          {done && (
-            <button
-              className="fq-pill fq-home-result"
-              onClick={() => go('result')}
-            >
-              查看花卡 →
-            </button>
-          )}
-          <ActionStrip
-            scene="01-home"
-            actions={{
-              rules: ['活动规则', () => go('rules')],
-              'prize-gallery': ['奖品图鉴', openGallery],
-              'my-prizes': ['我的奖品', () => go('prizes')],
-            }}
-          />
+          <img className="fq-new-home" src={base + '01-home-new-v7.webp'} alt="测测您与哪朵花同频" />
+          <button className="fq-home-zone fq-home-start-zone" aria-label={done ? '查看花卡' : '开始测试'} onClick={done ? () => go('result') : startQuiz}>
+            {done && <span>查看花卡</span>}
+          </button>
+          <button className="fq-home-zone fq-home-rules-zone" aria-label="活动规则" onClick={() => go('rules')} />
+          <button className="fq-home-zone fq-home-gallery-zone" aria-label="奖品图鉴" onClick={openGallery} />
+          <button className="fq-home-zone fq-home-prizes-zone" aria-label="我的奖品" onClick={() => go('prizes')} />
         </>
       )
   }

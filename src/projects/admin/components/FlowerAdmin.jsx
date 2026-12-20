@@ -715,6 +715,9 @@ const drawColumns = [
 const columnsByView = {
   users: [
     person,
+    field('微信头像', 'avatar', (v) => v ? (
+      <img src={v} alt="微信头像" width={40} height={40} style={{ borderRadius: '50%', objectFit: 'cover' }} />
+    ) : '—', 85),
     ...drawColumns,
     field('微信昵称', 'nickname', (v) => v || '—', 155),
     field('姓名', 'name', (v) => v || '—'),
@@ -906,6 +909,9 @@ export function FlowerRecords({ activity }) {
         }}
         items={Object.entries(views).map(([key, label]) => ({ key, label }))}
       />
+      {view === 'users' && summary?.canManage && (
+        <ForcedPrizes path={path} data={summary} />
+      )}
       <Space wrap className="flower-admin-links">
         <Input.Search
           allowClear
