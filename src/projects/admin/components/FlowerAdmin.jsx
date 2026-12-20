@@ -190,7 +190,50 @@ export function FlowerSettings({ activity, onActivityUpdate }) {
         onSave={(changes) => onActivityUpdate(activity.activityKey, changes)}
       />
       <SettingsForm path={path} data={data} />
+      {data.canManage && <ForcedPrizes path={path} data={data} />}
     </>
+  )
+}
+function ForcedPrizes({ path, data }) {
+  const [rows, setRows] = useState(data.forced || {})
+  const [userId, setUserId] = useState('')
+  const [prizeNo, setPrizeNo] = useState(null)
+  const [saving, setSaving] = useState(false)
+  async function save(id, prize) {
+    setSaving(true)
+    try {
+      await post(path + '/forced', { userId: id, prizeNo: prize })
+      setRows((old) => {
+        const next = { ...old }
+        if (prize === null) delete next[id]
+        else next[id] = prize
+        return next
+      })
+      setUserId('')
+      setPrizeNo(null)
+      message.success('已保存')
+    } catch (e) {
+      message.error(e.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <Card className="admin-card" title="指定用户必中奖品">
+      <p>指定用户下次抽奖直接获得所选奖品，忽略首次限制、概率和库存。每人最多中奖一次，指定成功后自动移除配置。库存不足时仍会记录发放数量。</p>
+      <Space wrap>
+        <Input value={userId} onChange={(e) => setUserId(e.target.value.trim())} placeholder="用户 ID" maxLength={19} />
+        <Select style={{ width: 220 }} value={prizeNo} onChange={setPrizeNo} placeholder="选择奖品"
+          options={data.pool.map((p) => ({ value: p.prizeNo, label: p.name }))} />
+        <Button type="primary" loading={saving} disabled={!/^[1-9]\d*$/.test(userId) || !prizeNo}
+          onClick={() => save(userId, prizeNo)}>添加或更新</Button>
+      </Space>
+      {Object.entries(rows).map(([id, no]) => (
+        <p key={id}>用户 {id} · {data.pool.find((p) => p.prizeNo === no)?.name || no}{' '}
+          <Button disabled={saving} onClick={() => save(id, null)}>移除</Button>
+        </p>
+      ))}
+    </Card>
   )
 }
 function ScheduleForm({ path, initial, onSave }) {
