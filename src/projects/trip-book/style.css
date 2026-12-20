@@ -1,0 +1,191 @@
+@font-face {
+  font-family: 'Trip Book Serif';
+  src: url('./serif.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+.trip-book,
+.trip-book__page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.trip-book {
+  background: #f6e4cb;
+  font-family: 'Trip Book Serif', 'Songti SC', serif;
+  font-weight: 700;
+}
+
+.trip-book__page {
+  position: relative;
+  container-type: size;
+  width: min(100%, 750px);
+  background: linear-gradient(#fffaf35e, #fffaf3d9 24%, #fff7ee 70%),
+    #fff3e0 url('./paper.webp') center top / 100% 102% no-repeat;
+}
+
+/* Keep the original train, river and city together, excluding the cover text. */
+.trip-book__page::before {
+  content: '';
+  position: absolute;
+  bottom: clamp(-5cqw, 20svh - 43cqw, 0px);
+  width: 100%;
+  aspect-ratio: 585 / 416;
+  background: url('./xiangyang.webp') right 89.4% / 199.487% auto no-repeat;
+  mask-image: linear-gradient(transparent, #000 30%);
+}
+
+/* A centred 750 x 1448 artboard. Size the native video directly, without transforms. */
+.trip-book__stage {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  aspect-ratio: 750 / 1448;
+  padding-top: 15cqw;
+}
+
+.trip-book__stage h1 {
+  width: 88cqw;
+  margin: 0 auto;
+  filter: drop-shadow(0 2px 0 #fffcf1);
+}
+
+.trip-book__stage p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+  margin-top: 2.2cqw;
+  color: #803914;
+  font-size: 4cqw;
+  line-height: 1.4;
+  letter-spacing: .13cqw;
+}
+
+.trip-book__stage p::before,
+.trip-book__stage p::after {
+  content: '';
+  width: 7cqw;
+  height: 1.4cqw;
+  background: linear-gradient(90deg, #da923200, #b56924);
+  clip-path: polygon(0 40%, 80% 40%, 90% 0, 100% 50%, 90% 100%, 80% 60%, 0 60%);
+}
+
+.trip-book__stage p::after {
+  transform: rotate(180deg);
+}
+
+.trip-book__video {
+  width: 83%;
+  aspect-ratio: 16 / 9;
+  margin-top: 4.6cqw;
+  border: .45cqw solid #fff;
+  border-radius: 3cqw;
+  background: #211c1b;
+  box-shadow: 0 0 0 1px #ddb376, 0 1.2cqw 3cqw #99430d1c;
+}
+
+.trip-book__materials {
+  display: grid;
+  gap: 3cqw;
+  margin-top: 5.6cqw;
+  width: 77%;
+}
+
+.trip-book__materials button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: max(13.5cqw, 44px);
+  border: 1px solid #e1b377;
+  border-radius: 7cqw;
+  background: linear-gradient(165deg, #fff 15%, #fff6e4 76%, #ffe9c7);
+  color: #8f3917;
+  box-shadow: inset 0 0 0 2px #fffaf1, 0 .9cqw 2.6cqw #ad5a141c;
+  font-size: 5.15cqw;
+  letter-spacing: .45cqw;
+  text-indent: .45cqw;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.trip-book__materials button:focus-visible {
+  outline: 3px solid #822c0b;
+  outline-offset: 4px;
+}
+
+.trip-book__materials button:active {
+  transform: translateY(1px);
+  background: #ffebcc;
+}
+
+.trip-book__arrow {
+  position: absolute;
+  right: 6cqw;
+  width: 4cqw;
+  stroke: #bc7234;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+  fill: none;
+}
+
+.trip-book__notice:not(:empty) {
+  position: fixed;
+  z-index: 1;
+  padding: 12px 22px;
+  border-radius: 8px;
+  background: #421d10e8;
+  color: white;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+@container (min-aspect-ratio: 5/9) {
+  .trip-book__stage { padding-top: 21cqw; }
+  .trip-book__video { width: 80%; margin-top: 3cqw; }
+  .trip-book__materials { margin-top: 5cqw; gap: 2.7cqw; }
+}
+
+@container (min-aspect-ratio: 3/5) {
+  .trip-book__stage { padding-top: 27cqw; }
+  .trip-book__video { width: 74%; }
+}
+
+@media (min-aspect-ratio: 7/10) {
+  .trip-book__page { max-width: 440px; }
+}
+
+@container (min-aspect-ratio: 7/10) {
+  .trip-book__stage { padding-top: 35cqw; }
+  .trip-book__video { width: 68%; }
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .trip-book__page { max-width: 680px; }
+  .trip-book__page::before { opacity: .24; }
+  .trip-book__stage {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    gap: 3cqw;
+    padding: 0 4cqw;
+  }
+
+  .trip-book__stage header { grid-column: 1 / -1; }
+  .trip-book__stage h1 { width: 62cqw; }
+  .trip-book__stage p { margin-top: 1cqw; font-size: 3cqw; }
+  .trip-book__video { width: 100%; margin: 0; }
+  .trip-book__materials { margin: 0; gap: 1.7cqw; width: 100%; }
+  .trip-book__materials button { height: max(8cqw, 44px); font-size: 3cqw; }
+  .trip-book__arrow { width: 3cqw; right: 3cqw; }
+}
