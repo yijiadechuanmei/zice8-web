@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../../shared/api/request'
 import title from './title.svg'
+import logo from './logo.webp'
 import './style.css'
 
 const guideTitle = '岗位作业指导书'
@@ -83,6 +84,7 @@ export default function TripBookProject({ routeParams }) {
       <div className="trip-book__page">
         <div className="trip-book__stage">
           <header>
+            <img className="trip-book__logo" src={logo} alt="活动标志" />
             <h1><img src={title} alt="骧梦新程  宜途臻享" /></h1>
             <p>2026年襄阳客运段标准化规范化建设</p>
           </header>

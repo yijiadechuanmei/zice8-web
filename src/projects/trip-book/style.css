@@ -49,7 +49,19 @@
   align-items: center;
   width: 100%;
   aspect-ratio: 750 / 1448;
-  padding-top: 15cqw;
+  padding-top: 8cqw;
+}
+
+.trip-book__stage header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.trip-book__logo {
+  width: 9cqw;
+  height: auto;
+  margin-bottom: 2cqw;
 }
 
 .trip-book__stage h1 {
@@ -151,13 +163,13 @@
 }
 
 @container (min-aspect-ratio: 5/9) {
-  .trip-book__stage { padding-top: 21cqw; }
+  .trip-book__stage { padding-top: 14cqw; }
   .trip-book__video { width: 80%; margin-top: 3cqw; }
   .trip-book__materials { margin-top: 5cqw; gap: 2.7cqw; }
 }
 
 @container (min-aspect-ratio: 3/5) {
-  .trip-book__stage { padding-top: 27cqw; }
+  .trip-book__stage { padding-top: 20cqw; }
   .trip-book__video { width: 74%; }
 }
 
@@ -166,7 +178,7 @@
 }
 
 @container (min-aspect-ratio: 7/10) {
-  .trip-book__stage { padding-top: 35cqw; }
+  .trip-book__stage { padding-top: 27cqw; }
   .trip-book__video { width: 68%; }
 }
 
@@ -182,6 +194,7 @@
   }
 
   .trip-book__stage header { grid-column: 1 / -1; }
+  .trip-book__logo { width: 5cqw; margin-bottom: .7cqw; }
   .trip-book__stage h1 { width: 62cqw; }
   .trip-book__stage p { margin-top: 1cqw; font-size: 3cqw; }
   .trip-book__video { width: 100%; margin: 0; }
