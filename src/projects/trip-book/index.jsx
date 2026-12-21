@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../../shared/api/request'
-import title from './title.svg'
-import logo from './logo.webp'
+import ActivityBgmPlayer from '../../shared/components/ActivityBgmPlayer'
+import { activityAudioService } from '../../shared/audio/activityAudioService'
+import brandTitle from './brand-title.webp'
+import brandSymbol from './brand-symbol.webp'
 import './style.css'
 
 const guideTitle = '岗位作业指导书'
@@ -33,21 +35,11 @@ function MaterialList({ items, onSelect }) {
   )
 }
 
-function HomeVideo({ activityKey }) {
-  const [videoUrl, setVideoUrl] = useState()
-
-  useEffect(() => {
-    let active = true
-    request(`/activities/${encodeURIComponent(activityKey)}/public-config`, { skipAuth: true })
-      .then((config) => {
-        if (active) setVideoUrl(config?.mobileConfig?.videoUrl || undefined)
-      })
-      .catch(() => {
-        if (active) setVideoUrl(undefined)
-      })
-    return () => { active = false }
-  }, [activityKey])
-
+function HomeVideo({ videoUrl }) {
+  const resumeMusic = () => {
+    const state = activityAudioService.getState()
+    if (state.enabled && !state.userPaused) activityAudioService.play('video-finished')
+  }
   return (
     <video
       className="trip-book__video"
@@ -57,15 +49,31 @@ function HomeVideo({ activityKey }) {
       playsInline
       webkit-playsinline="true"
       preload="none"
+      onPlay={() => activityAudioService.pause('video')}
+      onPause={resumeMusic}
+      onEnded={resumeMusic}
     />
   )
 }
 
 export default function TripBookProject({ routeParams }) {
+  const activityKey = routeParams.activityKey
+  const [config, setConfig] = useState(null)
   const [notice, setNotice] = useState('')
   const dialog = useRef(null)
   const timer = useRef()
   useEffect(() => () => clearTimeout(timer.current), [])
+
+  useEffect(() => {
+    let active = true
+    request(`/activities/${encodeURIComponent(activityKey)}/public-config`, { skipAuth: true })
+      .then((data) => { if (active) setConfig(data) })
+      .catch(() => {})
+    return () => {
+      active = false
+      if (activityAudioService.getState().activityKey === activityKey) activityAudioService.destroy()
+    }
+  }, [activityKey])
 
   function showNotice(label) {
     clearTimeout(timer.current)
@@ -84,14 +92,17 @@ export default function TripBookProject({ routeParams }) {
       <div className="trip-book__page">
         <div className="trip-book__stage">
           <header>
-            <img className="trip-book__logo" src={logo} alt="活动标志" />
-            <h1><img src={title} alt="骧梦新程  宜途臻享" /></h1>
+            <img className="trip-book__logo" src={brandSymbol} alt="" />
+            <h1><img src={brandTitle} alt="骧梦新程  宜途臻享" /></h1>
             <p>2026年襄阳客运段标准化规范化建设</p>
           </header>
-          <HomeVideo activityKey={routeParams.activityKey} />
+          <HomeVideo videoUrl={config?.mobileConfig?.videoUrl} />
           <MaterialList items={materials} onSelect={openMaterial} />
         </div>
       </div>
+      {config?.bgmConfig?.enabled && config.bgmConfig.url ? (
+        <ActivityBgmPlayer bgm={config.bgmConfig} activityKey={activityKey} />
+      ) : null}
       <div className="trip-book__notice" role="status">
         {materials.includes(notice) && `${notice}，敬请期待`}
       </div>
