@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { request } from '../../shared/api/request'
 import {
   asset,
   giftImages,
@@ -178,59 +179,75 @@ export function Reels({ base, spin }) {
   })
 }
 
-const examplePrizes = [
-  'Wedgwoo树莓咖啡杯碟', '野兽派香氛音乐盒', '野兽派一朵大花抱枕',
-  '野兽派明星同款抱枕', '伯希和登山杖', 'COSTA咖啡水杯',
-  '泡泡玛特星星人农场盲盒', '惊喜好礼',
-]
-
-// Generate only masked examples, separate from actual bookings and draw results.
-function makeExamples() {
-  const pick = (values) => values[Math.floor(Math.random() * values.length)]
-  const names = [...'陈王李赵周刘张何林吴杨罗邓苏黄徐']
-  const gifts = [...examplePrizes]
-  return examplePrizes.map((_, i) => {
-    const surname = names.splice(Math.floor(Math.random() * names.length), 1)[0]
-    const prefix = pick(['135', '138', '139', '151', '158', '176', '182', '186', '188'])
-    const suffix = String(Math.floor(Math.random() * 10000)).padStart(4, '0')
-    return {
-      name: surname + '*' + (i % 2 ? pick('雅瑶明悦欣静宇宁涵琳') : ''),
-      phone: prefix + '****' + suffix,
-      prize: gifts.splice(Math.floor(Math.random() * gifts.length), 1)[0],
-    }
-  })
-}
-
-function PrizeExamples() {
-  const [rows] = useState(makeExamples)
+function WinnerTicker({ path }) {
+  const [rows, setRows] = useState([])
   const track = useRef(null)
   useEffect(() => {
-    if (!track.current.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const controller = new AbortController()
+    let loading = false
+    const refresh = async () => {
+      if (loading || document.hidden) return
+      loading = true
+      try {
+        const list = await request(path, {
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+        if (!controller.signal.aborted && Array.isArray(list)) {
+          setRows(list)
+        }
+      } catch {
+        // Keep the last list if the network drops. Drawing remains independent.
+      } finally {
+        loading = false
+      }
+    }
+    refresh()
+    const timer = setInterval(refresh, 15000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      controller.abort()
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [path])
+
+  const count = rows.length
+  useEffect(() => {
+    if (
+      count < 2 ||
+      !track.current.animate ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) return
     // Hold each pair, then slide one row. The two extra rows make the loop seamless.
-    const frames = rows.flatMap((_, i) =>
-      [i, i + 0.8].map((step) => ({
-        offset: step / rows.length,
-        transform: `translateY(${(-100 * i) / (rows.length + 2)}%)`,
-        easing: 'ease-in-out',
-      })),
-    )
+    const translate = (i) => `translateY(${(-100 * i) / (count + 2)}%)`
+    const frames = []
+    for (let i = 0; i < count; i++) {
+      frames.push(
+        { offset: i / count, transform: translate(i) },
+        { offset: (i + 0.8) / count, transform: translate(i), easing: 'ease-in-out' },
+      )
+    }
+    frames.push({ transform: translate(count) })
     const animation = track.current.animate(
-      [...frames, { transform: `translateY(${(-100 * rows.length) / (rows.length + 2)}%)` }],
-      { duration: 3000 * rows.length, iterations: Infinity },
+      frames,
+      { duration: 3000 * count, iterations: Infinity },
     )
     return () => animation.cancel()
-  }, [rows])
+  }, [count])
 
+  if (!count) return null
+  const visible = count === 1 ? rows : [...rows, ...rows.slice(0, 2)]
   return (
-    <div className="fq-examples">
-      <strong>中奖<br />示例</strong>
-      <div className="fq-examples-window">
+    <div className="fq-ticker">
+      <div className="fq-ticker-window">
         <div ref={track}>
-          {[...rows, ...rows.slice(0, 2)].map((row, i) => (
-            <div className="fq-example" key={i} aria-hidden={i >= rows.length}>
+          {visible.map((row, i) => (
+            <div className="fq-ticker-row" key={i} aria-hidden={i >= count}>
               <span>{row.name}</span>
               <span>{row.phone}</span>
-              <span>{row.prize}</span>
+              <span>获得</span>
+              <strong>{row.prize}</strong>
             </div>
           ))}
         </div>
@@ -241,6 +258,7 @@ function PrizeExamples() {
 
 export function Draw({
   base,
+  winnersPath,
   busy,
   spin,
   onDraw,
@@ -293,7 +311,7 @@ export function Draw({
           style={{ backgroundImage: `url("${asset(base, '13-draw', 'slot-machine')}")` }}
         />
       </Hotspot>
-      <PrizeExamples />
+      <WinnerTicker key={winnersPath} path={winnersPath} />
       <div className="fq-draw-links">
         <button disabled={busy} onClick={() => go('prizes')}>
           <img src={asset(base, '13-draw', 'my-prizes-v3')} alt="我的奖品" />

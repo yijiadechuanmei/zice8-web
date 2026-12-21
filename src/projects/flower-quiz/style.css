@@ -375,43 +375,46 @@ button.fq-layer:not(.fq-option)::after {
 .fq-lever:disabled .fq-lever-ball {
   animation: fq-lever-ball 440ms ease-out both;
 }
-.fq-examples {
+.fq-ticker {
   --delay: 430ms;
   position: absolute;
   top: calc(1051px - var(--draw-lift));
   left: 65px;
   width: 591px;
-  display: grid;
-  grid-template-columns: 72px 1fr;
-  align-items: center;
-  padding: 5px 12px 5px 0;
+  box-sizing: border-box;
+  padding: 5px 20px;
   border-radius: 18px;
   background: linear-gradient(100deg, #f6fae8d9, #f6fae8b8);
   box-shadow: inset 0 0 0 1px #fff9;
   color: #25452c;
   pointer-events: none;
 }
-.fq-examples strong {
-  font: 700 21px/1.25 'Flower Quiz Serif', serif;
-  color: #526c3b;
-  border-right: 1px solid #526c3b55;
-}
-.fq-examples-window {
+.fq-ticker-window {
   height: 76px;
   overflow: hidden;
 }
-.fq-example {
+.fq-ticker-row {
   display: grid;
-  grid-template-columns: 77px 154px 1fr;
+  height: 38px;
+  grid-template-columns: 65px 139px 46px minmax(0, 1fr);
+  column-gap: 8px;
   align-items: center;
   text-align: left;
-  padding-left: 16px;
   white-space: nowrap;
-  font-size: 23px;
+  font-size: 22px;
   font-variant-numeric: tabular-nums;
   line-height: 38px;
 }
-.fq-example span:last-child {
+.fq-ticker-row:only-child {
+  height: 76px;
+}
+.fq-ticker-row span:first-child,
+.fq-ticker-row strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fq-ticker-row strong {
   font-weight: 600;
 }
 .fq-draw-links {
@@ -750,7 +753,7 @@ button.fq-layer:not(.fq-option)::after {
 .fq-question-heading,
 .fq-share-content > *,
 .fq-count,
-.fq-examples,
+.fq-ticker,
 .fq-draw-links,
 .fq-winner,
 .fq-form > *,

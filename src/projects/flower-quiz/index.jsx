@@ -660,6 +660,7 @@ export default function FlowerQuiz({ routeParams }) {
       scene = (
         <Draw
           base={base}
+          winnersPath={path + '/winners'}
           busy={busy}
           spin={spin}
           onDraw={draw}
