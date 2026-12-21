@@ -5,6 +5,14 @@
   font-display: swap;
 }
 
+.trip-book-viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #f7e9d6;
+}
+
 .trip-book,
 .trip-book__page {
   display: flex;
@@ -306,6 +314,7 @@
 .trip-reader,
 .trip-brochure {
   display: flex;
+  height: 100vh;
   height: 100svh;
   overflow: hidden;
   background: #f7e9d6;
@@ -320,7 +329,7 @@
   flex-direction: column;
   align-items: stretch;
   width: min(100%, 1000px);
-  height: 100svh;
+  height: 100%;
   overflow: hidden;
   margin: 0 auto;
   padding: max(16px, env(safe-area-inset-top)) clamp(12px, 3vw, 32px) max(16px, env(safe-area-inset-bottom));

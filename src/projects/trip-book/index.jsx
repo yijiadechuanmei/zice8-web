@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { request } from '../../shared/api/request'
 import ActivityBgmPlayer from '../../shared/components/ActivityBgmPlayer'
 import { activityAudioService } from '../../shared/audio/activityAudioService'
@@ -12,8 +12,7 @@ const guideTitle = '客运岗位作业指导书'
 const materials = ['汇报材料', '宣传折页', guideTitle]
 const guides = BOOKS.filter((book) => book.id !== 'report')
 
-function currentPage() {
-  if (window.history.state?.tripBookPage) return window.history.state.tripBookPage
+function initialPage() {
   // Keep existing bookmarks usable without generating new detail URLs.
   const path = window.location.pathname
   const book = path.match(/\/books\/([^/]+)\/?$/)
@@ -66,24 +65,12 @@ function HomeVideo({ videoUrl }) {
 export default function TripBookProject({ routeParams }) {
   const activityKey = routeParams.activityKey
   const [config, setConfig] = useState(undefined)
-  const [page, setPage] = useState(currentPage)
-  const [guideOpen, setGuideOpen] = useState(() => Boolean(window.history.state?.tripBookGuide))
+  const [page, setPage] = useState(initialPage)
   const dialog = useRef(null)
 
-  useEffect(() => {
-    const onPopState = () => {
-      setPage(currentPage())
-      setGuideOpen(Boolean(window.history.state?.tripBookGuide))
-    }
-    window.addEventListener('popstate', onPopState)
-    return () => window.removeEventListener('popstate', onPopState)
-  }, [])
-
-  useEffect(() => {
-    if (!dialog.current) return
-    if (guideOpen && !dialog.current.open) dialog.current.showModal()
-    else if (!guideOpen && dialog.current.open) dialog.current.close()
-  }, [guideOpen, page])
+  useLayoutEffect(() => {
+    if (page.type === 'guides' && !dialog.current.open) dialog.current.showModal()
+  }, [page])
 
   useEffect(() => {
     let active = true
@@ -96,44 +83,20 @@ export default function TripBookProject({ routeParams }) {
     }
   }, [activityKey])
 
-  function navigate(nextPage) {
-    window.history.pushState({
-      ...window.history.state,
-      tripBookGuide: false,
-      tripBookPreview: null,
-      tripBookPage: nextPage,
-    }, '')
-    setGuideOpen(false)
-    setPage(nextPage)
-  }
-
+  // History entries can make WeChat show its navigation bar and resize the webview.
   function openMaterial(label) {
-    if (label === '汇报材料') return navigate({ type: 'book', bookId: 'report' })
-    if (label === '宣传折页') return navigate({ type: 'brochures' })
-    if (label === guideTitle) {
-      window.history.pushState({ ...window.history.state, tripBookGuide: true }, '')
-      setGuideOpen(true)
-    }
-  }
-
-  function closeGuide() {
-    if (window.history.state?.tripBookGuide) window.history.back()
-    else setGuideOpen(false)
+    if (label === '汇报材料') setPage({ type: 'book', bookId: 'report' })
+    else if (label === '宣传折页') setPage({ type: 'brochures' })
+    else if (label === guideTitle) setPage({ type: 'guides' })
   }
 
   function back() {
-    if (window.history.state?.tripBookPage) {
-      window.history.back()
-      return
-    }
-    const home = { type: 'home' }
-    window.history.replaceState({ ...window.history.state, tripBookPage: home }, '')
-    setPage(home)
+    setPage({ type: page.fromGuides ? 'guides' : 'home' })
   }
 
   return (
-    <>
-      {page.type !== 'home' && config === undefined ? (
+    <div className="trip-book-viewport">
+      {(page.type === 'book' || page.type === 'brochures') && config === undefined ? (
         <main className="trip-reader" role="status">画册加载中…</main>
       ) : page.type === 'brochures' ? (
         <BrochurePage mobileConfig={config?.mobileConfig} activityKey={activityKey} onBack={back} />
@@ -161,22 +124,25 @@ export default function TripBookProject({ routeParams }) {
             ref={dialog}
             className="trip-book__dialog"
             aria-labelledby="trip-book-guide-title"
-            onCancel={(event) => { event.preventDefault(); closeGuide() }}
-            onClose={() => setGuideOpen(false)}
+            onClose={back}
             onClick={(event) => {
-              if (event.target === event.currentTarget) closeGuide()
+              if (event.target === event.currentTarget) dialog.current.close()
             }}
           >
             <section>
               <h2 id="trip-book-guide-title">{guideTitle}</h2>
-              <button className="trip-book__close" aria-label="关闭" onClick={closeGuide}>
+              <button className="trip-book__close" aria-label="关闭" onClick={() => dialog.current.close()}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M5 5l14 14M19 5 5 19" />
                 </svg>
               </button>
               <MaterialList
                 items={guides.map((book) => book.title)}
-                onSelect={(title) => navigate({ type: 'book', bookId: guides.find((book) => book.title === title).id })}
+                onSelect={(title) => setPage({
+                  type: 'book',
+                  bookId: guides.find((book) => book.title === title).id,
+                  fromGuides: true,
+                })}
               />
             </section>
           </dialog>
@@ -185,6 +151,6 @@ export default function TripBookProject({ routeParams }) {
       {config?.bgmConfig?.enabled && config.bgmConfig.url ? (
         <ActivityBgmPlayer bgm={config.bgmConfig} activityKey={activityKey} />
       ) : null}
-    </>
+    </div>
   )
 }

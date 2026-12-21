@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import DetailHeader from './DetailHeader'
 import BrochureViewer from './BrochureViewer'
 import { getBrochures } from './brochures'
@@ -42,23 +42,7 @@ function BrochureCard({ brochure, onOpen }) {
 
 export default function BrochurePage({ mobileConfig, activityKey, onBack }) {
   const brochures = getBrochures(mobileConfig, activityKey)
-  const [selected, setSelected] = useState(() => window.history.state?.tripBookPreview ?? null)
-
-  useEffect(() => {
-    const onPopState = () => setSelected(window.history.state?.tripBookPreview ?? null)
-    window.addEventListener('popstate', onPopState)
-    return () => window.removeEventListener('popstate', onPopState)
-  }, [])
-
-  function openPreview(index) {
-    window.history.pushState({ ...window.history.state, tripBookPreview: index }, '')
-    setSelected(index)
-  }
-
-  function closePreview() {
-    setSelected(null)
-    if (window.history.state?.tripBookPreview != null) window.history.back()
-  }
+  const [selected, setSelected] = useState(null)
 
   return (
     <main className="trip-brochure">
@@ -66,7 +50,7 @@ export default function BrochurePage({ mobileConfig, activityKey, onBack }) {
         <DetailHeader title="宣传折页" backLabel="返回首页" onBack={onBack} />
         <div className="trip-brochure__list">
           {brochures.map((brochure, index) => (
-            <BrochureCard key={brochure.url} brochure={brochure} onOpen={() => openPreview(index)} />
+            <BrochureCard key={brochure.url} brochure={brochure} onOpen={() => setSelected(index)} />
           ))}
           {!brochures.length && <p className="trip-brochure__empty">暂无宣传折页</p>}
         </div>
@@ -75,7 +59,7 @@ export default function BrochurePage({ mobileConfig, activityKey, onBack }) {
         <BrochureViewer
           key={brochures[selected].url}
           brochure={brochures[selected]}
-          onClose={closePreview}
+          onClose={() => setSelected(null)}
         />
       )}
     </main>

@@ -6,12 +6,8 @@ import './books.css'
 
 export default function BookPage({ bookId, activityKey, mobileConfig, onBack }) {
   const book = BOOKS.find((item) => item.id === bookId)
-  const [position, setPosition] = useState(() => ({
-    index: Math.min(window.history.state?.tripBookPreview ?? 0, (book?.pageCount || 1) - 1),
-    direction: 0,
-    previous: null,
-  }))
-  const [preview, setPreview] = useState(() => window.history.state?.tripBookPreview ?? null)
+  const [position, setPosition] = useState({ index: 0, direction: 0, previous: null })
+  const [preview, setPreview] = useState(null)
   const [loadedUrl, setLoadedUrl] = useState('')
   const [failedUrl, setFailedUrl] = useState('')
   const [retry, setRetry] = useState(0)
@@ -28,14 +24,6 @@ export default function BookPage({ bookId, activityKey, mobileConfig, onBack }) 
       previous: current.index,
     }))
   }
-
-  useEffect(() => {
-    const onPopState = () => setPreview(window.history.state?.tripBookPreview ?? null)
-    window.addEventListener('popstate', onPopState)
-    return () => {
-      window.removeEventListener('popstate', onPopState)
-    }
-  }, [])
 
   useEffect(() => {
     if (!book || loadedUrl !== url) return
@@ -73,13 +61,7 @@ export default function BookPage({ bookId, activityKey, mobileConfig, onBack }) 
       setRetry((current) => current + 1)
       return
     }
-    window.history.pushState({ ...window.history.state, tripBookPreview: position.index }, '')
     setPreview(position.index)
-  }
-
-  function closePreview() {
-    setPreview(null)
-    if (window.history.state?.tripBookPreview != null) window.history.back()
   }
 
   if (!book) {
@@ -145,7 +127,7 @@ export default function BookPage({ bookId, activityKey, mobileConfig, onBack }) 
             url: bookPageUrl(base, bookId, preview),
             previewUrl: bookPageUrl(`${base}/hd-v1`, bookId, preview),
           }}
-          onClose={closePreview}
+          onClose={() => setPreview(null)}
         />
       )}
     </main>
