@@ -5,14 +5,14 @@ import { activityAudioService } from '../../shared/audio/activityAudioService'
 import brand from './brand.png'
 import './style.css'
 
-const guideTitle = '岗位作业指导书'
+const guideTitle = '客运岗位作业指导书'
 const materials = ['汇报材料', '宣传折页', guideTitle]
 const guides = [
-  '商务座列车员',
   '复兴号动车组列车长',
   '复兴号动车组列车员',
   '和谐号动车组列车长',
   '和谐号动车组列车员',
+  '商务座列车员',
 ]
 
 function MaterialList({ items, onSelect }) {

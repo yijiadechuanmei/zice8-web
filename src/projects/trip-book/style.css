@@ -61,7 +61,7 @@
 }
 
 .trip-book__stage h1 {
-  width: 70%;
+  width: 74%;
   margin: 0 auto;
 }
 
@@ -170,8 +170,8 @@
 }
 
 @container (min-aspect-ratio: 3/5) {
-  .trip-book__stage { padding-top: 2cqw; }
-  .trip-book__video { width: 54%; }
+  .trip-book__stage { padding-top: 1cqw; }
+  .trip-book__video { width: 52%; }
   .trip-book__materials { margin-top: 2cqw; gap: 1.4cqw; }
 }
 
