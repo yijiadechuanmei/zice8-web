@@ -1,0 +1,285 @@
+.trip-reader {
+  display: flex;
+  min-height: 100svh;
+  background: #f7e9d6;
+  color: #743817;
+  font-family: 'Trip Book Serif', 'Songti SC', serif;
+  font-weight: 700;
+}
+
+.trip-reader__content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(100%, 1000px);
+  min-height: 100svh;
+  margin: auto;
+  padding: clamp(12px, 3vw, 32px);
+  background: #fff8ee url('./paper.webp') center center / cover no-repeat;
+}
+
+.trip-reader__header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-bottom: clamp(12px, 2vw, 24px);
+}
+
+.trip-reader__header h1 {
+  margin: 0;
+  padding: 0 60px;
+  color: #963b15;
+  text-align: center;
+  font-size: clamp(20px, 4.7vw, 38px);
+  line-height: 1.3;
+}
+
+.trip-reader__back {
+  position: absolute;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #8c431b;
+  font: 500 15px/1.4 system-ui, sans-serif;
+}
+
+.trip-reader__back svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trip-reader__slide {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 916px, calc(62svh * 1.347));
+  aspect-ratio: 825 / 612;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #f0e4d3;
+  color: #79553d;
+  cursor: zoom-in;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.trip-reader__slide[data-format='report'] {
+  width: min(100%, 956px, calc(62svh * 1.406));
+  aspect-ratio: 2200 / 1565;
+}
+
+.trip-reader__slide img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.trip-reader__slide .trip-reader__image--forward {
+  animation: trip-page-forward 260ms ease-out;
+}
+
+.trip-reader__slide .trip-reader__image--back {
+  animation: trip-page-back 260ms ease-out;
+}
+
+.trip-reader__slide .trip-reader__exit--forward {
+  animation: trip-page-exit-left 260ms ease-out forwards;
+}
+
+.trip-reader__slide .trip-reader__exit--back {
+  animation: trip-page-exit-right 260ms ease-out forwards;
+}
+
+@keyframes trip-page-forward {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes trip-page-back {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes trip-page-exit-left {
+  to { transform: translateX(-100%); }
+}
+
+@keyframes trip-page-exit-right {
+  to { transform: translateX(100%); }
+}
+
+.trip-reader__toolbar {
+  width: min(100%, 440px);
+  margin: clamp(12px, 2.5vw, 24px) auto 0;
+  color: #343a40;
+  font: 500 14px/1.4 system-ui, sans-serif;
+}
+
+.trip-reader__controls {
+  display: grid;
+  grid-template-columns: 1fr minmax(68px, auto) 1fr;
+  align-items: center;
+  gap: clamp(8px, 3vw, 20px);
+}
+
+.trip-reader__controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: #f1f2f3;
+  color: #343a40;
+  font: inherit;
+}
+
+.trip-reader__controls button:hover {
+  background: #e8eaec;
+}
+
+.trip-reader__controls svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trip-reader__pagination {
+  display: grid;
+  gap: 5px;
+  min-width: 68px;
+  text-align: center;
+  color: #77808a;
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-reader__pagination strong {
+  color: #343a40;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.trip-reader__progress {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #e0e2e4;
+}
+
+.trip-reader__progress i {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: inherit;
+  background: #b84b30;
+  transition: width 200ms ease;
+}
+
+.trip-reader__options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+  color: #626b74;
+  font-size: 13px;
+}
+
+.trip-reader__autoplay,
+.trip-reader__options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.trip-reader__autoplay {
+  color: inherit;
+}
+
+.trip-reader__switch {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 20px;
+  background: #b9bfc5;
+  transition: background 180ms ease;
+}
+
+.trip-reader__switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 180ms ease;
+}
+
+.trip-reader__autoplay[aria-pressed='true'] .trip-reader__switch {
+  background: #b84b30;
+}
+
+.trip-reader__autoplay[aria-pressed='true'] .trip-reader__switch::after {
+  transform: translateX(14px);
+}
+
+.trip-reader__options select {
+  min-height: 34px;
+  padding: 0 6px;
+  border: 1px solid #dce0e3;
+  border-radius: 8px;
+  background: #fff;
+  color: #343a40;
+  font: inherit;
+}
+
+.trip-reader button,
+.trip-reader select {
+  cursor: pointer;
+}
+
+.trip-reader button:focus-visible,
+.trip-reader select:focus-visible {
+  outline: 2px solid #b5672d;
+  outline-offset: 2px;
+}
+
+@media (max-height: 520px) {
+  .trip-reader__content { padding: 6px 12px; }
+  .trip-reader__header { min-height: 38px; margin-bottom: 5px; }
+  .trip-reader__header h1 { font-size: 20px; }
+  .trip-reader__slide { width: min(100%, max(148px, calc(134.7svh - 175.1px))); }
+  .trip-reader__slide[data-format='report'] { width: min(100%, max(155px, calc(140.6svh - 182.8px))); }
+  .trip-reader__toolbar { margin-top: 5px; }
+  .trip-reader__controls button { min-height: 36px; }
+  .trip-reader__options { margin-top: 2px; }
+  .trip-reader__autoplay,
+  .trip-reader__options label { min-height: 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trip-reader__slide img { animation: none !important; }
+  .trip-reader__exit--forward,
+  .trip-reader__exit--back { visibility: hidden; }
+}

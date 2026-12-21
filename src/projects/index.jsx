@@ -47,9 +47,10 @@ const EventInviteProject = lazy(() => import('./event-invite/index.jsx'))
 const WinterMeetProject = lazy(() => import('./winter-meet/index.jsx'))
 const PhotoScreenProject = lazy(() => import('./photo-screen/index.jsx'))
 const LiubaiAssessmentProject = lazy(() => import('./liubai-assessment/index.jsx'))
+const TripBookProject = lazy(() => import('./trip-book/index.jsx'))
 
 const activityTypeProjects = {
-  trip_book: lazy(() => import('./trip-book/index.jsx')),
+  trip_book: TripBookProject,
   flower_quiz: lazy(() => import('./flower-quiz/index.jsx')),
   shide: lazy(() => import('./shide/index.jsx')),
   swap_poll: lazy(() => import("./swap-poll/index.jsx")),
@@ -106,6 +107,16 @@ function ActivityTypeProject({ routeParams }) {
 }
 
 export const projectRoutes = [
+  {
+    path: '/trip_book/:activityKey/books/:bookId',
+    Component: TripBookProject,
+    activityGate: true,
+  },
+  {
+    path: '/trip_book/:activityKey/brochures',
+    Component: TripBookProject,
+    activityGate: true,
+  },
   {
     path: '/winter_meet/:activityKey',
     Component: WinterMeetProject,
