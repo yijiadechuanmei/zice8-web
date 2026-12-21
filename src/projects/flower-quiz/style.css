@@ -129,7 +129,6 @@
 }
 .fq-scene-draw {
   --draw-lift: 24px;
-  --draw-links-top: 1145px;
   --art-lift: var(--draw-lift);
 }
 .fq-scene-voucher {
@@ -376,9 +375,48 @@ button.fq-layer:not(.fq-option)::after {
 .fq-lever:disabled .fq-lever-ball {
   animation: fq-lever-ball 440ms ease-out both;
 }
+.fq-examples {
+  --delay: 430ms;
+  position: absolute;
+  top: calc(1051px - var(--draw-lift));
+  left: 65px;
+  width: 591px;
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  padding: 5px 12px 5px 0;
+  border-radius: 18px;
+  background: linear-gradient(100deg, #f6fae8d9, #f6fae8b8);
+  box-shadow: inset 0 0 0 1px #fff9;
+  color: #25452c;
+  pointer-events: none;
+}
+.fq-examples strong {
+  font: 700 21px/1.25 'Flower Quiz Serif', serif;
+  color: #526c3b;
+  border-right: 1px solid #526c3b55;
+}
+.fq-examples-window {
+  height: 76px;
+  overflow: hidden;
+}
+.fq-example {
+  display: grid;
+  grid-template-columns: 77px 154px 1fr;
+  align-items: center;
+  text-align: left;
+  padding-left: 16px;
+  white-space: nowrap;
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+  line-height: 38px;
+}
+.fq-example span:last-child {
+  font-weight: 600;
+}
 .fq-draw-links {
   position: absolute;
-  top: calc(1131px - var(--draw-lift));
+  top: calc(1161px - var(--draw-lift));
   left: 65px;
   width: 591px;
   display: grid;
@@ -712,6 +750,7 @@ button.fq-layer:not(.fq-option)::after {
 .fq-question-heading,
 .fq-share-content > *,
 .fq-count,
+.fq-examples,
 .fq-draw-links,
 .fq-winner,
 .fq-form > *,
@@ -947,7 +986,6 @@ button.fq-layer:not(.fq-option)::after {
 @container (min-aspect-ratio: 11/20) {
   .fq-scene-draw {
     --draw-lift: 50px;
-    --draw-links-top: 1104px;
   }
   .fq-scene-voucher {
     --voucher-drop: 12px;
@@ -969,7 +1007,6 @@ button.fq-layer:not(.fq-option)::after {
   }
   .fq-scene-draw {
     --draw-lift: 117px;
-    --draw-links-top: 1007px;
   }
   .fq-scene-draw .fq-art-logo-top {
     display: none;

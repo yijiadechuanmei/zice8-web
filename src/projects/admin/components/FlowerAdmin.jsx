@@ -785,8 +785,8 @@ async function download(path, filters) {
   const sheet = book.addWorksheet(views[filters.view])
   const cols = columnsByView[filters.view]
   sheet.columns = cols.map((c) => ({
-    header: c.title,
-    width: Math.ceil(c.width / 7),
+    header: c.dataIndex === 'avatar' ? '微信头像链接' : c.title,
+    width: c.dataIndex === 'avatar' ? 44 : Math.ceil(c.width / 7),
   }))
   for (let page = 1; ; page++) {
     const { rows, total } = await adminRequest(
@@ -797,6 +797,7 @@ async function download(path, filters) {
         cols.map((c) => {
           const key = c.dataIndex
           const value = Array.isArray(key) ? row[key[0]][key[1]] : row[key]
+          if (key === 'avatar') return value || ''
           return c.render ? c.render(value, row) : (value ?? '')
         }),
       ),
@@ -949,7 +950,9 @@ export function FlowerRecords({ activity }) {
               placeholder={
                 view === 'draws'
                   ? '用户 ID'
-                  : '用户或邀请人 ID、姓名、手机、凭证码'
+                  : view === 'users'
+                    ? '用户 ID、微信昵称、姓名、手机、凭证码'
+                    : '用户或邀请人 ID、姓名、手机、凭证码'
               }
               onSearch={(q) => change({ q: q.trim() })}
               enterButton="查询"

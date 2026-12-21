@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import {
   asset,
   giftImages,
@@ -177,6 +178,67 @@ export function Reels({ base, spin }) {
   })
 }
 
+const examplePrizes = [
+  'Wedgwoo树莓咖啡杯碟', '野兽派香氛音乐盒', '野兽派一朵大花抱枕',
+  '野兽派明星同款抱枕', '伯希和登山杖', 'COSTA咖啡水杯',
+  '泡泡玛特星星人农场盲盒', '惊喜好礼',
+]
+
+// Generate only masked examples, separate from actual bookings and draw results.
+function makeExamples() {
+  const pick = (values) => values[Math.floor(Math.random() * values.length)]
+  const names = [...'陈王李赵周刘张何林吴杨罗邓苏黄徐']
+  const gifts = [...examplePrizes]
+  return examplePrizes.map((_, i) => {
+    const surname = names.splice(Math.floor(Math.random() * names.length), 1)[0]
+    const prefix = pick(['135', '138', '139', '151', '158', '176', '182', '186', '188'])
+    const suffix = String(Math.floor(Math.random() * 10000)).padStart(4, '0')
+    return {
+      name: surname + '*' + (i % 2 ? pick('雅瑶明悦欣静宇宁涵琳') : ''),
+      phone: prefix + '****' + suffix,
+      prize: gifts.splice(Math.floor(Math.random() * gifts.length), 1)[0],
+    }
+  })
+}
+
+function PrizeExamples() {
+  const [rows] = useState(makeExamples)
+  const track = useRef(null)
+  useEffect(() => {
+    if (!track.current.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Hold each pair, then slide one row. The two extra rows make the loop seamless.
+    const frames = rows.flatMap((_, i) =>
+      [i, i + 0.8].map((step) => ({
+        offset: step / rows.length,
+        transform: `translateY(${(-100 * i) / (rows.length + 2)}%)`,
+        easing: 'ease-in-out',
+      })),
+    )
+    const animation = track.current.animate(
+      [...frames, { transform: `translateY(${(-100 * rows.length) / (rows.length + 2)}%)` }],
+      { duration: 3000 * rows.length, iterations: Infinity },
+    )
+    return () => animation.cancel()
+  }, [rows])
+
+  return (
+    <div className="fq-examples">
+      <strong>中奖<br />示例</strong>
+      <div className="fq-examples-window">
+        <div ref={track}>
+          {[...rows, ...rows.slice(0, 2)].map((row, i) => (
+            <div className="fq-example" key={i} aria-hidden={i >= rows.length}>
+              <span>{row.name}</span>
+              <span>{row.phone}</span>
+              <span>{row.prize}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function Draw({
   base,
   busy,
@@ -231,6 +293,7 @@ export function Draw({
           style={{ backgroundImage: `url("${asset(base, '13-draw', 'slot-machine')}")` }}
         />
       </Hotspot>
+      <PrizeExamples />
       <div className="fq-draw-links">
         <button disabled={busy} onClick={() => go('prizes')}>
           <img src={asset(base, '13-draw', 'my-prizes-v3')} alt="我的奖品" />
