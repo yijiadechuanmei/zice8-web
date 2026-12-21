@@ -1,8 +1,13 @@
 import { asset, layers } from './layout'
 
 export const fieldLabels = ['奖品', '姓名', '手机', '日期', '凭证']
-// Vertical centres of the labels in the updated voucher artwork.
-export const fieldPositions = [501, 559, 617, 677, 734]
+export const voucherFrame = layers['16-confirmation'].find(
+  ([name]) => name === 'voucher-art-v3',
+)
+// Label centres measured from the top of the 655 × 860 artwork,
+// scaled to the displayed 626 × 822 frame.
+export const fieldPositions = [228, 284, 338, 394, 450]
+export const voucherTextLeft = 153
 export const voucherFont = '23px Arial, "PingFang SC", "Microsoft YaHei", sans-serif'
 export const voucherLineHeight = 24
 const fieldWidth = 430
@@ -72,28 +77,20 @@ async function loadVoucherImage(base, scene, name) {
 
 export async function makeVoucher(base, prize) {
   const scene = '16-confirmation'
-  const frame = layers[scene].find(([name]) => name === 'voucher-art-v3')
-  const [, left, top, width, height] = frame
-  const items = layers[scene].filter(
-    ([name]) => name === 'voucher-art-v3',
-  )
+  const [name, , , width, height] = voucherFrame
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')
-  const images = await Promise.all(
-    items.map(([name]) => loadVoucherImage(base, scene, name)),
-  )
-  items.forEach(([, x, y, w, h], i) =>
-    ctx.drawImage(images[i], x - left, y - top, w, h),
-  )
+  const image = await loadVoucherImage(base, scene, name)
+  ctx.drawImage(image, 0, 0, width, height)
   ctx.fillStyle = '#253e25'
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'left'
   ctx.font = voucherFont
   voucherLines(prize).forEach((lines, i) => {
     lines.forEach((line, j) => {
-      ctx.fillText(line, 217 - left, fieldPositions[i] - top + j * voucherLineHeight)
+      ctx.fillText(line, voucherTextLeft, fieldPositions[i] + j * voucherLineHeight)
     })
   })
   return canvas.toDataURL('image/png')

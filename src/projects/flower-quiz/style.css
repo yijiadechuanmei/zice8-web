@@ -619,10 +619,12 @@ button.fq-layer:not(.fq-option)::after {
   height: 77px;
   margin: 58px auto 18px;
 }
+.fq-voucher-fields {
+  position: absolute;
+  pointer-events: none;
+}
 .fq-voucher-value {
   position: absolute;
-  transform: translateY(calc(var(--voucher-drop) - 12px));
-  left: 217px;
   width: 430px;
   text-align: left;
   color: #253e25;
@@ -772,7 +774,7 @@ button.fq-layer:not(.fq-option)::after {
 .fq-form > *,
 .fq-later,
 .fq-prizes-content > *,
-.fq-voucher-value,
+.fq-voucher-fields,
 .fq-save,
 .fq-share-tip {
   animation: var(--entrance, fq-lift-in) var(--duration, 960ms)
@@ -810,6 +812,7 @@ button.fq-layer:not(.fq-option)::after {
 .fq-art-flower-card,
 .fq-gallery-products,
 .fq-art-voucher-art-v3,
+.fq-voucher-fields,
 .fq-save {
   --entrance: fq-unfold;
   --duration: 1120ms;
@@ -822,7 +825,8 @@ button.fq-layer:not(.fq-option)::after {
 .fq-art-poster-v8,
 .fq-art-flower-card,
 .fq-gallery-products,
-.fq-art-voucher-art-v3 {
+.fq-art-voucher-art-v3,
+.fq-voucher-fields {
   --delay: 190ms;
 }
 .fq-art-logo-bottom,
@@ -872,11 +876,6 @@ button.fq-layer:not(.fq-option)::after {
 .fq-form > .fq-book {
   --delay: 700ms;
 }
-.fq-voucher-value {
-  --delay: 650ms;
-  --rise: 10px;
-}
-
 /* The frame, windows, and lever must move together without moving the reels
    relative to their masks. The strip itself only scrolls during a draw. */
 .fq-art-slot-machine,

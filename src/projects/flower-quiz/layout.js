@@ -20,7 +20,9 @@ const refreshedAssets = new Set([
 
 export function asset(base, page, name) {
   const file = page + '-' + name
-  const version = file === '01-home-headline' ? '?v=4' : refreshedAssets.has(file) ? '?v=3' : ''
+  const version = file === '01-home-headline' || file === '16-confirmation-voucher-art-v3'
+    ? '?v=4'
+    : refreshedAssets.has(file) ? '?v=3' : ''
   return base + file + '.webp' + version
 }
 
@@ -153,7 +155,7 @@ export const layers = {
   '16-confirmation': [
     ['background', 0, 0, 750, 1624],
     ['logo-top', 228, 55, 264, 78],
-    ['voucher-art-v3', 64, 270, 626, 830],
+    ['voucher-art-v3', 64, 274, 626, 822],
     ['save-voucher', 80, 1194, 188, 50],
     ['back-to-prizes', 290, 1194, 188, 50],
     ['navigation-v4', 496, 1194, 144, 50],

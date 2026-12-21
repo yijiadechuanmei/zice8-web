@@ -10,7 +10,14 @@ import {
   reelWindows,
   startZone,
 } from './layout'
-import { fieldLabels, fieldPositions, voucherLines } from './voucher'
+import {
+  fieldLabels,
+  fieldPositions,
+  voucherFrame,
+  voucherLineHeight,
+  voucherLines,
+  voucherTextLeft,
+} from './voucher'
 
 const giftIds = Object.keys(giftImages).map(Number)
 
@@ -342,14 +349,30 @@ export function Draw({
 }
 
 export function VoucherFields({ prize }) {
-  return voucherLines(prize).map((lines, index) => (
-    <output
-      key={fieldLabels[index]}
-      className="fq-voucher-value"
-      aria-label={fieldLabels[index]}
-      style={{ top: fieldPositions[index] }}
+  const [, left, top, width, height] = voucherFrame
+  return (
+    <div
+      className="fq-voucher-fields"
+      style={{
+        left,
+        top: `calc(${top}px + var(--voucher-drop, 0px))`,
+        width,
+        height,
+      }}
     >
-      {lines.map((line, i) => <span key={i}>{line}</span>)}
-    </output>
-  ))
+      {voucherLines(prize).map((lines, index) => (
+        <output
+          key={fieldLabels[index]}
+          className="fq-voucher-value"
+          aria-label={fieldLabels[index]}
+          style={{
+            left: voucherTextLeft,
+            top: fieldPositions[index] - voucherLineHeight / 2,
+          }}
+        >
+          {lines.map((line, i) => <span key={i}>{line}</span>)}
+        </output>
+      ))}
+    </div>
+  )
 }
