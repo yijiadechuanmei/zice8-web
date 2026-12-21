@@ -394,12 +394,12 @@ button.fq-layer:not(.fq-option)::after {
   overflow: hidden;
 }
 .fq-ticker-row {
-  display: grid;
+  display: flex;
   height: 38px;
-  grid-template-columns: 65px 139px 46px minmax(0, 1fr);
-  column-gap: 8px;
+  justify-content: center;
+  column-gap: 12px;
   align-items: center;
-  text-align: left;
+  text-align: center;
   white-space: nowrap;
   font-size: 22px;
   font-variant-numeric: tabular-nums;
@@ -407,6 +407,10 @@ button.fq-layer:not(.fq-option)::after {
 }
 .fq-ticker-row:only-child {
   height: 76px;
+}
+.fq-ticker-row span:first-child {
+  flex-shrink: 0;
+  max-width: 65px;
 }
 .fq-ticker-row span:first-child,
 .fq-ticker-row strong {
