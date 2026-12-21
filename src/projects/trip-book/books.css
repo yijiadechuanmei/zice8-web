@@ -19,9 +19,9 @@
 }
 
 .trip-reader__header {
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
-  gap: clamp(12px, 3vw, 24px);
   min-height: 48px;
 }
 
@@ -29,7 +29,7 @@
   margin: 0;
   padding: 0;
   color: #963b15;
-  text-align: left;
+  text-align: center;
   font-size: clamp(20px, 4.7vw, 38px);
   line-height: 1.3;
 }
@@ -148,10 +148,6 @@
   border-radius: 5px;
   background: #fffaf2;
   color: inherit;
-}
-
-.trip-reader__controls span {
-  margin-right: 4px;
 }
 
 .trip-reader__controls svg {

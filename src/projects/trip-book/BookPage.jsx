@@ -133,9 +133,6 @@ export default function BookPage({ bookId, activityKey, mobileConfig, onBack }) 
             )}
           </button>
           <nav className="trip-reader__controls" aria-label="翻页">
-            <span aria-label={`第 ${position.index + 1} 页，共 ${pageCount} 页`}>
-              {position.index + 1} / {pageCount}
-            </span>
             <button type="button" aria-label="上一页" onClick={() => turn(-1)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
             </button>
@@ -147,7 +144,7 @@ export default function BookPage({ bookId, activityKey, mobileConfig, onBack }) 
       </div>
       {preview !== null && preview >= 0 && preview < pageCount && (
         <BrochureViewer
-          brochure={{ title: `${book.title} · 第 ${preview + 1} 页`, url: bookPageUrl(base, bookId, preview) }}
+          brochure={{ title: book.title, url: bookPageUrl(base, bookId, preview) }}
           onClose={closePreview}
         />
       )}
