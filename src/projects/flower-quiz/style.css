@@ -102,8 +102,11 @@
   width: 700px !important;
   height: 1022px !important;
 }
-.fq-scene-result .fq-art-view-gifts {
+.fq-scene-result .fq-art-enter-draw {
   top: calc(1190px - var(--card-lift));
+  left: 124px;
+  width: 503px;
+  height: 78px;
 }
 .fq-scene-result .fq-art-result-actions,
 .fq-scene-result .fq-hotspot {
@@ -851,7 +854,6 @@ button.fq-layer:not(.fq-option)::after {
 }
 .fq-scene-landing,
 .fq-art-start-v8,
-.fq-art-view-gifts,
 .fq-art-enter-draw,
 .fq-hotspot-start,
 .fq-book,
@@ -959,14 +961,11 @@ button.fq-layer:not(.fq-option)::after {
   .fq-scene-result {
     --card-lift: 82px;
   }
+  .fq-scene-result .fq-art-partner-logos {
+    top: 12px;
+  }
   .fq-scene-quiz {
     --quiz-lift: 102px;
-  }
-  .fq-scene-gallery .fq-art-back {
-    top: 1068px;
-  }
-  .fq-scene-gallery .fq-art-enter-draw {
-    --lift: 60px;
   }
   .fq-scene-draw {
     --draw-lift: 117px;

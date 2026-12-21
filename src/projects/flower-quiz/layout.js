@@ -77,7 +77,6 @@ export const layers = {
     ['partner-logos', 53, 63, 635, 46],
     ['logo-bottom', 260, 1443, 254, 55],
     ['flower-card', 105, 206, 557, 815],
-    ['view-gifts', 227, 1141, 320, 77],
     ['result-actions', 144, 1270, 485, 55],
   ],
   '07-result-orchid': [
@@ -85,7 +84,6 @@ export const layers = {
     ['partner-logos', 53, 63, 635, 46],
     ['logo-bottom', 260, 1440, 254, 54],
     ['flower-card', 103, 208, 558, 814],
-    ['view-gifts', 219, 1143, 320, 78],
     ['result-actions', 135, 1271, 487, 56],
   ],
   '08-result-camellia': [
@@ -93,7 +91,6 @@ export const layers = {
     ['partner-logos', 53, 63, 635, 46],
     ['logo-bottom', 260, 1440, 254, 54],
     ['flower-card', 102, 206, 558, 817],
-    ['view-gifts', 227, 1143, 320, 78],
     ['result-actions', 143, 1271, 487, 56],
   ],
   '09-result-sunflower': [
@@ -101,7 +98,6 @@ export const layers = {
     ['partner-logos', 53, 63, 635, 46],
     ['logo-bottom', 260, 1440, 254, 54],
     ['flower-card', 104, 204, 559, 817],
-    ['view-gifts', 227, 1141, 320, 77],
     ['result-actions', 143, 1271, 487, 56],
   ],
   '10-result-lily-of-the-valley': [
@@ -109,7 +105,6 @@ export const layers = {
     ['partner-logos', 53, 99, 636, 46],
     ['logo-bottom', 260, 1440, 254, 54],
     ['flower-card', 107, 206, 557, 814],
-    ['view-gifts', 227, 1143, 320, 78],
     ['result-actions', 144, 1271, 486, 56],
   ],
   '11-result-iris': [
@@ -117,7 +112,6 @@ export const layers = {
     ['partner-logos', 53, 63, 635, 46],
     ['logo-bottom', 260, 1440, 254, 54],
     ['flower-card', 104, 206, 557, 814],
-    ['view-gifts', 227, 1143, 320, 78],
     ['result-actions', 143, 1271, 487, 56],
   ],
   '12-prize-gallery': [
@@ -129,7 +123,6 @@ export const layers = {
     ['gallery-heading', 84, 194, 581, 284],
     ['prize-frame', 44, 560, 657, 564],
     ['prizes', 70, 627, 602, 439],
-    ['enter-draw', 124, 1233, 503, 78],
   ],
   '13-draw': [
     ['background', 0, 0, 750, 1624],

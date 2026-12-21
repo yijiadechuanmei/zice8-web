@@ -214,7 +214,6 @@ function FlowerActivity({ routeParams }) {
   const [overlay, setOverlay] = useState('')
   const [spin, setSpin] = useState({})
   const [previewFlower, setPreviewFlower] = useState('')
-  const [galleryFrom, setGalleryFrom] = useState('home')
   const [saveImage, setSaveImage] = useState('')
   const [savingVoucher, setSavingVoucher] = useState(false)
   const [wechatStatus, setWechatStatus] = useState(null)
@@ -471,11 +470,6 @@ function FlowerActivity({ routeParams }) {
     go('quiz')
   }
 
-  function openGallery() {
-    setGalleryFrom(page)
-    go('gallery')
-  }
-
   function draw() {
     if (!done) {
       setError(blockedMessage || '请先完成测试')
@@ -594,11 +588,18 @@ function FlowerActivity({ routeParams }) {
     case 'result':
       scene = resultScene && (
         <>
-          <Artwork
-            base={base}
-            scene={resultScene}
-            actions={{ 'view-gifts': ['查看花礼', openGallery] }}
-          />
+          <Artwork base={base} scene={resultScene} />
+          <button
+            type="button"
+            className="fq-layer fq-art-enter-draw"
+            onClick={() => go('draw')}
+          >
+            <img
+              src={asset(base, '12-prize-gallery', 'enter-draw')}
+              alt="去抽奖"
+              draggable={false}
+            />
+          </button>
           <ActionStrip
             scene={resultScene}
             actions={{
@@ -625,7 +626,6 @@ function FlowerActivity({ routeParams }) {
               'gallery-heading',
               'prize-frame',
               'prizes',
-              'enter-draw',
             ]}
           />
           <div className="fq-share-content">
@@ -658,16 +658,17 @@ function FlowerActivity({ routeParams }) {
     case 'gallery':
       scene = (
         <>
-        <Artwork
-          base={base}
-          scene="12-prize-gallery"
-          omit={['art-v3', 'gallery-heading', 'prize-frame', 'prizes']}
-          actions={{
-            back: ['返回', () => go(galleryFrom)],
-            'enter-draw': ['去抽奖', () => go('draw')],
-          }}
-        />
-        <img className="fq-gallery-products" src={base + '12-prize-gallery-products-v7.webp'} alt="八款奖品图鉴" />
+          <Artwork
+            base={base}
+            scene="12-prize-gallery"
+            omit={['art-v3', 'gallery-heading', 'prize-frame', 'prizes']}
+            actions={{ back: ['返回', () => go('home')] }}
+          />
+          <img
+            className="fq-gallery-products"
+            src={base + '12-prize-gallery-products-v7.webp'}
+            alt="八款奖品图鉴"
+          />
         </>
       )
       break
@@ -777,7 +778,7 @@ function FlowerActivity({ routeParams }) {
             'title-v8': ['测测您与哪朵花同频'],
             'start-v8': ['开始测试', done ? () => go('result') : startQuiz],
             'rules-v8': ['活动规则', () => go('rules')],
-            'gallery-v8': ['奖品图鉴', openGallery],
+            'gallery-v8': ['奖品图鉴', () => go('gallery')],
             'prizes-v8': ['我的奖品', () => go('prizes')],
           }}
         />
