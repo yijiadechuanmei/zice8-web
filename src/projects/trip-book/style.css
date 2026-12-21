@@ -50,7 +50,7 @@
   width: 100%;
   aspect-ratio: 750 / 1448;
   max-height: 100%;
-  padding-top: 3cqw;
+  padding-top: 6cqw;
 }
 
 .trip-book__stage header {
@@ -61,7 +61,8 @@
 }
 
 .trip-book__stage h1 {
-  width: 74%;
+  /* The visible artwork spans ~91% of the PNG, giving a 38% page width. */
+  width: 42%;
   margin: 0 auto;
 }
 
@@ -99,7 +100,7 @@
 .trip-book__video {
   width: 76%;
   aspect-ratio: 16 / 9;
-  margin-top: 3cqw;
+  margin-top: 5cqw;
   border: .45cqw solid #fff;
   border-radius: 3cqw;
   background: #211c1b;
@@ -164,14 +165,14 @@
 }
 
 @container (min-aspect-ratio: 5/9) {
-  .trip-book__stage { padding-top: 3cqw; }
-  .trip-book__video { width: 68%; margin-top: 2cqw; }
-  .trip-book__materials { margin-top: 3cqw; gap: 1.8cqw; }
+  .trip-book__stage { padding-top: 5cqw; }
+  .trip-book__video { width: 74%; margin-top: 4cqw; }
+  .trip-book__materials { margin-top: 4cqw; gap: 2cqw; }
 }
 
 @container (min-aspect-ratio: 3/5) {
-  .trip-book__stage { padding-top: 1cqw; }
-  .trip-book__video { width: 52%; }
+  .trip-book__stage { padding-top: 3cqw; }
+  .trip-book__video { width: 70%; }
   .trip-book__materials { margin-top: 2cqw; gap: 1.4cqw; }
 }
 
@@ -181,7 +182,7 @@
 
 @container (min-aspect-ratio: 7/10) {
   .trip-book__stage { padding-top: 2cqw; }
-  .trip-book__video { width: 48%; }
+  .trip-book__video { width: 64%; }
 }
 
 @media (orientation: landscape) and (max-height: 600px) {
@@ -200,7 +201,7 @@
     justify-self: center;
     width: 100%;
   }
-  .trip-book__stage h1 { width: min(70%, 32svh); }
+  .trip-book__stage h1 { width: min(42%, 32svh); }
   .trip-book__stage p { margin-top: 1cqw; font-size: 3cqw; }
   .trip-book__video { width: 100%; margin: 0; }
   .trip-book__materials { margin: 0; gap: 1.7cqw; width: 100%; }
