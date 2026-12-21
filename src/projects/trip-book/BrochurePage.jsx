@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import DetailHeader from './DetailHeader'
 import BrochureViewer from './BrochureViewer'
 import { getBrochures } from './brochures'
 import './brochures.css'
@@ -62,12 +63,7 @@ export default function BrochurePage({ mobileConfig, activityKey, onBack }) {
   return (
     <main className="trip-brochure">
       <div className="trip-brochure__content">
-        <header className="trip-brochure__header">
-          <button type="button" className="trip-brochure__back" onClick={onBack} aria-label="返回首页">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
-          </button>
-          <h1>宣传折页</h1>
-        </header>
+        <DetailHeader title="宣传折页" backLabel="返回首页" onBack={onBack} />
         <div className="trip-brochure__list">
           {brochures.map((brochure, index) => (
             <BrochureCard key={brochure.url} brochure={brochure} onOpen={() => openPreview(index)} />

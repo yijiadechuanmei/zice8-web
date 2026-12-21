@@ -16,22 +16,25 @@ export default function BrochureViewer({ brochure, onClose }) {
   const lastTouch = useRef(0)
   const viewRef = useRef(initialView)
   const [view, setView] = useState(initialView)
+  const [source, setSource] = useState(brochure.previewUrl || brochure.url)
   const [imageStatus, setImageStatus] = useState('loading')
 
   const updateView = useCallback((next) => {
     const bounds = stage.current?.getBoundingClientRect()
     const natural = naturalSize.current
     const zoom = clamp(next.zoom, minZoom, maxZoom)
-    let x = 0
-    let y = 0
-    if (bounds?.width && bounds.height && natural?.width && natural.height) {
-      const fit = Math.min(bounds.width / natural.width, bounds.height / natural.height)
-      const maxX = Math.max(0, (natural.width * fit * zoom - bounds.width) / 2)
-      const maxY = Math.max(0, (natural.height * fit * zoom - bounds.height) / 2)
-      x = clamp(next.x, -maxX, maxX)
-      y = clamp(next.y, -maxY, maxY)
+    if (!bounds?.width || !bounds.height || !natural) return
+    // Size the image at the requested zoom so WebKit paints from the source pixels.
+    const fit = Math.min(bounds.width / natural.width, bounds.height / natural.height)
+    const width = natural.width * fit * zoom
+    const height = natural.height * fit * zoom
+    const maxX = Math.max(0, (width - bounds.width) / 2)
+    const maxY = Math.max(0, (height - bounds.height) / 2)
+    const result = {
+      zoom, width, height,
+      x: clamp(next.x, -maxX, maxX),
+      y: clamp(next.y, -maxY, maxY),
     }
-    const result = { zoom, x, y }
     viewRef.current = result
     setView(result)
   }, [])
@@ -166,16 +169,25 @@ export default function BrochureViewer({ brochure, onClose }) {
         }}
       >
         <img
-          src={brochure.url}
+          src={source}
           alt={brochure.title}
           draggable="false"
-          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}
+          style={{
+            width: view.width,
+            height: view.height,
+            left: `calc(50% + ${view.x - (view.width || 0) / 2}px)`,
+            top: `calc(50% + ${view.y - (view.height || 0) / 2}px)`,
+            visibility: imageStatus === 'loaded' ? 'visible' : 'hidden',
+          }}
           onLoad={(event) => {
             naturalSize.current = { width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight }
             setImageStatus('loaded')
             updateView(viewRef.current)
           }}
-          onError={() => setImageStatus('error')}
+          onError={() => {
+            if (source !== brochure.url) setSource(brochure.url)
+            else setImageStatus('error')
+          }}
         />
         {imageStatus === 'loading' && <span role="status">图片加载中…</span>}
         {imageStatus === 'error' && <span role="alert">图片加载失败，请关闭后重试</span>}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import DetailHeader from './DetailHeader'
 import BrochureViewer from './BrochureViewer'
 import { BOOKS, bookPageUrl, tripBookAssetBase } from './books'
 import './books.css'
@@ -88,12 +89,7 @@ export default function BookPage({ bookId, activityKey, mobileConfig, onBack }) 
   return (
     <main className="trip-reader">
       <div className="trip-reader__content" data-format={book.id === 'report' ? 'report' : 'guide'}>
-        <header className="trip-reader__header">
-          <button type="button" className="trip-reader__back" onClick={onBack} aria-label="返回">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
-          </button>
-          <h1>{book.title}</h1>
-        </header>
+        <DetailHeader title={book.title} onBack={onBack} />
         <section className="trip-reader__book" aria-label="画册">
           <button
             type="button"
@@ -144,7 +140,11 @@ export default function BookPage({ bookId, activityKey, mobileConfig, onBack }) 
       </div>
       {preview !== null && preview >= 0 && preview < pageCount && (
         <BrochureViewer
-          brochure={{ title: book.title, url: bookPageUrl(base, bookId, preview) }}
+          brochure={{
+            title: book.title,
+            url: bookPageUrl(base, bookId, preview),
+            previewUrl: bookPageUrl(`${base}/hd-v1`, bookId, preview),
+          }}
           onClose={closePreview}
         />
       )}

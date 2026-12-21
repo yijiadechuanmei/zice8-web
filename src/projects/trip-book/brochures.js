@@ -8,6 +8,7 @@ export function getBrochures(mobileConfig, activityKey) {
       return {
         title: `宣传折页 ${page}`,
         url: `${base}/brochures/${page}.webp`,
+        previewUrl: `${base}/hd-v1/brochures/${page}.webp`,
         thumbnailUrl: `${base}/brochures/${page}-thumb.webp`,
       }
     })
@@ -28,6 +29,7 @@ export function getBrochures(mobileConfig, activityKey) {
     return [{
       title: entry.title || `宣传折页 ${String(index + 1).padStart(2, '0')}`,
       url,
+      previewUrl: assetUrl(entry.previewUrl),
       thumbnailUrl: assetUrl(entry.thumbnailUrl) || url,
     }]
   })

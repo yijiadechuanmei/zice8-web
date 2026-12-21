@@ -13,15 +13,13 @@ const materials = ['汇报材料', '宣传折页', guideTitle]
 const guides = BOOKS.filter((book) => book.id !== 'report')
 
 function currentPage() {
+  if (window.history.state?.tripBookPage) return window.history.state.tripBookPage
+  // Keep existing bookmarks usable without generating new detail URLs.
   const path = window.location.pathname
   const book = path.match(/\/books\/([^/]+)\/?$/)
   if (book) return { type: 'book', bookId: decodeURIComponent(book[1]) }
   if (/\/brochures\/?$/.test(path)) return { type: 'brochures' }
   return { type: 'home' }
-}
-
-function homePath() {
-  return window.location.pathname.replace(/\/(?:brochures|books\/[^/]+)\/?$/, '').replace(/\/$/, '')
 }
 
 function MaterialList({ items, onSelect }) {
@@ -98,24 +96,20 @@ export default function TripBookProject({ routeParams }) {
     }
   }, [activityKey])
 
-  function navigate(suffix, kind) {
-    const url = new URL(window.location.href)
-    url.pathname = homePath() + suffix
+  function navigate(nextPage) {
     window.history.pushState({
       ...window.history.state,
       tripBookGuide: false,
       tripBookPreview: null,
-      tripBookBook: kind === 'book',
-      tripBookBrochures: kind === 'brochures',
-    }, '', url)
+      tripBookPage: nextPage,
+    }, '')
     setGuideOpen(false)
-    setPage(currentPage())
-    window.scrollTo(0, 0)
+    setPage(nextPage)
   }
 
   function openMaterial(label) {
-    if (label === '汇报材料') return navigate('/books/report', 'book')
-    if (label === '宣传折页') return navigate('/brochures', 'brochures')
+    if (label === '汇报材料') return navigate({ type: 'book', bookId: 'report' })
+    if (label === '宣传折页') return navigate({ type: 'brochures' })
     if (label === guideTitle) {
       window.history.pushState({ ...window.history.state, tripBookGuide: true }, '')
       setGuideOpen(true)
@@ -128,16 +122,13 @@ export default function TripBookProject({ routeParams }) {
   }
 
   function back() {
-    if (window.history.state?.tripBookBook || window.history.state?.tripBookBrochures) {
+    if (window.history.state?.tripBookPage) {
       window.history.back()
       return
     }
-    const url = new URL(window.location.href)
-    url.pathname = homePath()
-    window.history.replaceState(null, '', url)
-    setGuideOpen(false)
-    setPage(currentPage())
-    window.scrollTo(0, 0)
+    const home = { type: 'home' }
+    window.history.replaceState({ ...window.history.state, tripBookPage: home }, '')
+    setPage(home)
   }
 
   return (
@@ -185,7 +176,7 @@ export default function TripBookProject({ routeParams }) {
               </button>
               <MaterialList
                 items={guides.map((book) => book.title)}
-                onSelect={(title) => navigate(`/books/${guides.find((book) => book.title === title).id}`, 'book')}
+                onSelect={(title) => navigate({ type: 'book', bookId: guides.find((book) => book.title === title).id })}
               />
             </section>
           </dialog>
