@@ -63,9 +63,8 @@ export default function BrochurePage({ mobileConfig, activityKey, onBack }) {
     <main className="trip-brochure">
       <div className="trip-brochure__content">
         <header className="trip-brochure__header">
-          <button type="button" className="trip-brochure__back" onClick={onBack}>
+          <button type="button" className="trip-brochure__back" onClick={onBack} aria-label="返回首页">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
-            返回首页
           </button>
           <h1>宣传折页</h1>
         </header>

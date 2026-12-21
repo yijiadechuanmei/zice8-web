@@ -147,7 +147,9 @@ export default function BrochureViewer({ brochure, onClose }) {
     >
       <header className="trip-viewer__header">
         <span>{brochure.title}</span>
-        <button type="button" onClick={() => dialog.current.close()} aria-label="关闭预览">关闭</button>
+        <button type="button" onClick={() => dialog.current.close()} aria-label="关闭预览">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
       </header>
       <div
         ref={stage}

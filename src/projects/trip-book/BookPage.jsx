@@ -3,8 +3,6 @@ import BrochureViewer from './BrochureViewer'
 import { BOOKS, bookPageUrl, tripBookAssetBase } from './books'
 import './books.css'
 
-const turnDelay = 5000
-
 export default function BookPage({ bookId, activityKey, mobileConfig, onBack }) {
   const book = BOOKS.find((item) => item.id === bookId)
   const [position, setPosition] = useState(() => ({
@@ -12,9 +10,7 @@ export default function BookPage({ bookId, activityKey, mobileConfig, onBack }) 
     direction: 0,
     previous: null,
   }))
-  const [playing, setPlaying] = useState(true)
   const [preview, setPreview] = useState(() => window.history.state?.tripBookPreview ?? null)
-  const [visible, setVisible] = useState(!document.hidden)
   const [loadedUrl, setLoadedUrl] = useState('')
   const [failedUrl, setFailedUrl] = useState('')
   const [retry, setRetry] = useState(0)
@@ -34,26 +30,11 @@ export default function BookPage({ bookId, activityKey, mobileConfig, onBack }) 
 
   useEffect(() => {
     const onPopState = () => setPreview(window.history.state?.tripBookPreview ?? null)
-    const onVisibility = () => setVisible(!document.hidden)
     window.addEventListener('popstate', onPopState)
-    document.addEventListener('visibilitychange', onVisibility)
     return () => {
       window.removeEventListener('popstate', onPopState)
-      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [])
-
-  useEffect(() => {
-    if (!book || !playing || !visible || preview !== null || loadedUrl !== url || failedUrl === url) return undefined
-    const timer = window.setTimeout(() => {
-      setPosition((current) => ({
-        index: (current.index + 1) % pageCount,
-        direction: 1,
-        previous: current.index,
-      }))
-    }, turnDelay)
-    return () => window.clearTimeout(timer)
-  }, [book, playing, visible, preview, loadedUrl, failedUrl, url, pageCount])
 
   useEffect(() => {
     if (!book || loadedUrl !== url) return
@@ -106,105 +87,63 @@ export default function BookPage({ bookId, activityKey, mobileConfig, onBack }) 
 
   return (
     <main className="trip-reader">
-      <div className="trip-reader__content">
+      <div className="trip-reader__content" data-format={book.id === 'report' ? 'report' : 'guide'}>
         <header className="trip-reader__header">
-          <button type="button" className="trip-reader__back" onClick={onBack}>
+          <button type="button" className="trip-reader__back" onClick={onBack} aria-label="返回">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
-            返回
           </button>
           <h1>{book.title}</h1>
         </header>
-        <button
-          type="button"
-          className="trip-reader__slide"
-          data-format={book.id === 'report' ? 'report' : 'guide'}
-          aria-label={failedUrl === url ? '重新加载图片' : `预览第 ${position.index + 1} 页`}
-          onPointerDown={pointerDown}
-          onPointerUp={pointerUp}
-          onPointerCancel={() => { gesture.current = null }}
-          onClick={openPreview}
-        >
-          {failedUrl === url ? <span>图片加载失败，点击重试</span> : (
-            <>
-              {position.previous !== null && (
+        <section className="trip-reader__book" aria-label="画册">
+          <button
+            type="button"
+            className="trip-reader__slide"
+            data-format={book.id === 'report' ? 'report' : 'guide'}
+            aria-label={failedUrl === url ? '重新加载图片' : `预览第 ${position.index + 1} 页`}
+            onPointerDown={pointerDown}
+            onPointerUp={pointerUp}
+            onPointerCancel={() => { gesture.current = null }}
+            onClick={openPreview}
+          >
+            {failedUrl === url ? <span>图片加载失败，点击重试</span> : (
+              <>
+                {position.previous !== null && (
+                  <img
+                    className={position.direction < 0 ? 'trip-reader__exit--back' : 'trip-reader__exit--forward'}
+                    src={bookPageUrl(base, bookId, position.previous)}
+                    alt=""
+                    aria-hidden="true"
+                    draggable="false"
+                  />
+                )}
                 <img
-                  className={position.direction < 0 ? 'trip-reader__exit--back' : 'trip-reader__exit--forward'}
-                  src={bookPageUrl(base, bookId, position.previous)}
-                  alt=""
-                  aria-hidden="true"
+                  key={`${url}-${retry}`}
+                  className={position.direction < 0 ? 'trip-reader__image--back' : position.direction > 0 ? 'trip-reader__image--forward' : ''}
+                  src={url}
+                  alt={`${book.title}第 ${position.index + 1} 页`}
                   draggable="false"
+                  onAnimationEnd={() => {
+                    setPosition((current) => current.previous === null ? current : { ...current, previous: null })
+                  }}
+                  onLoad={() => { setLoadedUrl(url); setFailedUrl('') }}
+                  onError={() => setFailedUrl(url)}
                 />
-              )}
-              <img
-                key={`${url}-${retry}`}
-                className={position.direction < 0 ? 'trip-reader__image--back' : position.direction > 0 ? 'trip-reader__image--forward' : ''}
-                src={url}
-                alt={`${book.title}第 ${position.index + 1} 页`}
-                draggable="false"
-                onAnimationEnd={() => {
-                  setPosition((current) => current.previous === null ? current : { ...current, previous: null })
-                }}
-                onLoad={() => { setLoadedUrl(url); setFailedUrl('') }}
-                onError={() => { setFailedUrl(url); setPlaying(false) }}
-              />
-              {loadedUrl !== url && <span>加载中…</span>}
-            </>
-          )}
-        </button>
-        <div className="trip-reader__toolbar">
+                {loadedUrl !== url && <span>加载中…</span>}
+              </>
+            )}
+          </button>
           <nav className="trip-reader__controls" aria-label="翻页">
-            <button type="button" onClick={() => turn(-1)}>
+            <span aria-label={`第 ${position.index + 1} 页，共 ${pageCount} 页`}>
+              {position.index + 1} / {pageCount}
+            </span>
+            <button type="button" aria-label="上一页" onClick={() => turn(-1)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-              上一页
             </button>
-            <div className="trip-reader__pagination">
-              <span aria-label={`第 ${position.index + 1} 页，共 ${pageCount} 页`}>
-                <strong>{position.index + 1}</strong><span> / {pageCount}</span>
-              </span>
-              <div
-                className="trip-reader__progress"
-                role="progressbar"
-                aria-label="阅读进度"
-                aria-valuemin={1}
-                aria-valuemax={pageCount}
-                aria-valuenow={position.index + 1}
-              >
-                <i style={{ width: `${((position.index + 1) / pageCount) * 100}%` }} />
-              </div>
-            </div>
-            <button type="button" onClick={() => turn(1)}>
-              下一页
+            <button type="button" aria-label="下一页" onClick={() => turn(1)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
             </button>
           </nav>
-          <div className="trip-reader__options">
-            <button
-              type="button"
-              className="trip-reader__autoplay"
-              aria-label={playing ? '暂停自动翻页' : '开启自动翻页'}
-              aria-pressed={playing}
-              onClick={() => setPlaying((current) => !current)}
-            >
-              <span className="trip-reader__switch" aria-hidden="true" />
-              自动翻页
-            </button>
-            <label>
-              跳至
-              <select
-                aria-label="跳转页码"
-                value={position.index}
-                onChange={(event) => {
-                  const index = Number(event.target.value)
-                  if (index !== position.index) {
-                    setPosition({ index, direction: index < position.index ? -1 : 1, previous: position.index })
-                  }
-                }}
-              >
-                {Array.from({ length: pageCount }, (_, index) => <option key={index} value={index}>{index + 1} 页</option>)}
-              </select>
-            </label>
-          </div>
-        </div>
+        </section>
       </div>
       {preview !== null && preview >= 0 && preview < pageCount && (
         <BrochureViewer

@@ -15,23 +15,19 @@
 }
 
 .trip-brochure__header {
-  position: relative;
-  display: grid;
-  justify-items: center;
+  display: flex;
+  align-items: center;
   gap: 8px;
-  padding: 12px 0 clamp(20px, 4vw, 40px);
-  text-align: center;
+  padding: 0 0 clamp(16px, 3vw, 32px);
 }
 
 .trip-brochure__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  justify-self: start;
+  display: grid;
+  place-items: center;
+  width: 44px;
   min-height: 44px;
-  padding: 0 10px 0 2px;
+  padding: 0;
   color: #8c431b;
-  font: 500 15px/1.4 system-ui, sans-serif;
   cursor: pointer;
 }
 
@@ -142,6 +138,20 @@
   background: #38332e;
   color: #fff;
   cursor: pointer;
+}
+
+.trip-viewer__header button {
+  display: grid;
+  place-items: center;
+}
+
+.trip-viewer__header button svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 
 .trip-viewer__stage {
