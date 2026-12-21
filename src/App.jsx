@@ -9,6 +9,7 @@ import {
 import ActivityUnavailablePage from './shared/components/ActivityUnavailablePage.jsx'
 import { request } from './shared/api/request'
 import { setDocumentTitle } from './shared/utils/documentTitle'
+import { isMobileWechatBrowser } from './shared/utils/url'
 
 function normalizePath(pathname) {
   if (pathname.length > 1 && pathname.endsWith('/')) return pathname.slice(0, -1)
@@ -129,6 +130,14 @@ function App() {
   const routeParams = matchedProject.params.activityKey && activityKey !== rawActivityKey
     ? { ...matchedProject.params, activityKey }
     : matchedProject.params
+  // 在请求活动配置和加载项目代码之前拦截，避免提示下方仍挂载可操作的页面。
+  if (matchedProject.project.requiresMobileWechat?.(routeParams) && !isMobileWechatBrowser()) {
+    return (
+      <main className="grid h-[100svh] place-items-center bg-white text-gray-800">
+        <p role="alert">请在微信中打开</p>
+      </main>
+    )
+  }
   if (
     unavailableActivity?.activityKey === activityKey
     || unavailableActivity?.activityKey === rawActivityKey

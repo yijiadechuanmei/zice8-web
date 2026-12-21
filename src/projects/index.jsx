@@ -369,6 +369,8 @@ export const projectRoutes = [
   {
     path: '/:activityType/:activityKey',
     Component: ActivityTypeProject,
+    requiresMobileWechat: ({ activityType, activityKey }) =>
+      activityType.toLowerCase() === 'flower_quiz' && activityKey.trim().toLowerCase() === 'hdly26',
     activityGate: true,
     activityGateExcludedKeys: ['lvyuan_fruitful_heart_2026'],
   },

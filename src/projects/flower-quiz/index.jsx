@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { request } from '../../shared/api/request'
 import { trackPageView } from '../../shared/analytics'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
-import { getTokenFromUrl, isWechatBrowser } from '../../shared/utils/url'
+import { getTokenFromUrl } from '../../shared/utils/url'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
 import {
   asset,
@@ -177,23 +177,6 @@ function Reservation({ data, busy, onReserve, back, base }) {
   )
 }
 export default function FlowerQuiz({ routeParams }) {
-  // 在挂载活动和发起微信授权前拦截，电脑微信也带有 MicroMessenger。
-  const ua = navigator.userAgent
-  const mobileWechat =
-    isWechatBrowser() &&
-    /iPhone|iPod|iPad|Android|HarmonyOS|OpenHarmony/i.test(ua) &&
-    !/Windows|Macintosh|MacWechat|wechatdevtools|wxwork/i.test(ua)
-  if (routeParams.activityKey.toLowerCase() === 'hdly26' && !mobileWechat) {
-    return (
-      <main className="fq-screen">
-        <p role="alert">请使用手机微信打开此活动</p>
-      </main>
-    )
-  }
-  return <FlowerActivity routeParams={routeParams} />
-}
-
-function FlowerActivity({ routeParams }) {
   const key = routeParams.activityKey
   const base =
     (import.meta.env.VITE_OSS_BASE_URL || 'https://assets.zice8.com').replace(
@@ -246,7 +229,8 @@ function FlowerActivity({ routeParams }) {
   const linkCode = shareCode || inviteCode
   const share = useMemo(() => {
     if (!config || !linkCode) return null
-    const link = new URL(window.location.pathname, window.location.origin)
+    // 统一分享入口，避免带尾斜杠的链接命中另一份 CDN 页面缓存。
+    const link = new URL(window.location.pathname.replace(/\/+$/, ''), window.location.origin)
     link.searchParams.set('invite', linkCode)
     return {
       ...config,
