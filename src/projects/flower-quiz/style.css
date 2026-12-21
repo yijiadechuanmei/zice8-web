@@ -129,6 +129,9 @@
 }
 .fq-scene-draw {
   --draw-lift: 24px;
+  --ticker-top: calc(1051px - var(--draw-lift));
+  --ticker-row-height: 38px;
+  --ticker-height: calc(3 * var(--ticker-row-height));
   --art-lift: var(--draw-lift);
 }
 .fq-scene-voucher {
@@ -378,7 +381,7 @@ button.fq-layer:not(.fq-option)::after {
 .fq-ticker {
   --delay: 430ms;
   position: absolute;
-  top: calc(1051px - var(--draw-lift));
+  top: var(--ticker-top);
   left: 65px;
   width: 591px;
   box-sizing: border-box;
@@ -390,12 +393,18 @@ button.fq-layer:not(.fq-option)::after {
   pointer-events: none;
 }
 .fq-ticker-window {
-  height: 76px;
+  height: var(--ticker-height);
   overflow: hidden;
+}
+.fq-ticker-window > div {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .fq-ticker-row {
   display: flex;
-  height: 38px;
+  height: var(--ticker-row-height);
   justify-content: center;
   column-gap: 12px;
   align-items: center;
@@ -403,10 +412,7 @@ button.fq-layer:not(.fq-option)::after {
   white-space: nowrap;
   font-size: 22px;
   font-variant-numeric: tabular-nums;
-  line-height: 38px;
-}
-.fq-ticker-row:only-child {
-  height: 76px;
+  line-height: var(--ticker-row-height);
 }
 .fq-ticker-row span:first-child {
   flex-shrink: 0;
@@ -423,7 +429,7 @@ button.fq-layer:not(.fq-option)::after {
 }
 .fq-draw-links {
   position: absolute;
-  top: calc(1161px - var(--draw-lift));
+  top: calc(var(--ticker-top) + var(--ticker-height) + 34px);
   left: 65px;
   width: 591px;
   display: grid;

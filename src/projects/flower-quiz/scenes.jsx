@@ -179,6 +179,8 @@ export function Reels({ base, spin }) {
   })
 }
 
+const tickerRows = 3
+
 function WinnerTicker({ path }) {
   const [rows, setRows] = useState([])
   const track = useRef(null)
@@ -215,12 +217,12 @@ function WinnerTicker({ path }) {
   const count = rows.length
   useEffect(() => {
     if (
-      count < 2 ||
+      count < tickerRows ||
       !track.current.animate ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) return
-    // Hold each pair, then slide one row. The two extra rows make the loop seamless.
-    const translate = (i) => `translateY(${(-100 * i) / (count + 2)}%)`
+    // Repeat the first full window after the last row for a seamless loop.
+    const translate = (i) => `translateY(${(-100 * i) / (count + tickerRows)}%)`
     const frames = []
     for (let i = 0; i < count; i++) {
       frames.push(
@@ -237,7 +239,7 @@ function WinnerTicker({ path }) {
   }, [count])
 
   if (!count) return null
-  const visible = count === 1 ? rows : [...rows, ...rows.slice(0, 2)]
+  const visible = count < tickerRows ? rows : [...rows, ...rows.slice(0, tickerRows)]
   return (
     <div className="fq-ticker">
       <div className="fq-ticker-window">
