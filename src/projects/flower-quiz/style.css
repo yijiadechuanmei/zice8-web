@@ -658,18 +658,20 @@ button.fq-layer:not(.fq-option)::after {
 .fq-dismiss {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .fq-share-tip {
+  --duration: 460ms;
+  --rise: -10px;
   position: absolute;
   top: max(20px, env(safe-area-inset-top));
   right: max(22px, calc((100vw - 460px) / 2 + 22px));
   display: grid;
-  gap: 6px;
-  padding: 12px 23px 16px;
-  border: 1px solid #eef6d9bd;
-  border-radius: 16px;
-  background: #253a23;
+  gap: 12px;
+  max-width: calc(100% - 44px);
   color: #fff;
+  text-shadow: 0 1px 6px #0e220caa;
   pointer-events: none;
 }
 .fq-share-indicator {
@@ -706,10 +708,17 @@ button.fq-layer:not(.fq-option)::after {
   border-right: 2px solid #e8f1d8;
   transform: translateY(-50%) rotate(45deg);
 }
-.fq-share-tip strong {
-  font-size: 19px;
+.fq-share-tip p {
+  margin: 0;
+  padding-right: 16px;
+  font-size: clamp(15px, 4.5vw, 18px);
+  line-height: 1.75;
+  text-align: center;
 }
-.fq-dialog,
+.fq-share-tip strong {
+  color: #d9f4a6;
+  font-size: 1.12em;
+}
 .fq-save {
   width: min(90%, 376px);
   padding: 22px;
@@ -717,16 +726,10 @@ button.fq-layer:not(.fq-option)::after {
   background: #eff4e4;
   color: #26402a;
 }
-.fq-dialog h2 {
-  margin: 0 0 9px;
-  font-size: 24px;
-}
-.fq-dialog p,
 .fq-save p {
   margin: 8px 0 16px;
   font-size: 15px;
 }
-.fq-dialog .fq-pill,
 .fq-save .fq-pill {
   min-height: 44px;
   padding: 7px 21px;
@@ -770,7 +773,6 @@ button.fq-layer:not(.fq-option)::after {
 .fq-later,
 .fq-prizes-content > *,
 .fq-voucher-value,
-.fq-dialog,
 .fq-save,
 .fq-share-tip {
   animation: var(--entrance, fq-lift-in) var(--duration, 960ms)
@@ -808,8 +810,7 @@ button.fq-layer:not(.fq-option)::after {
 .fq-art-flower-card,
 .fq-gallery-products,
 .fq-art-voucher-art-v3,
-.fq-save,
-.fq-dialog {
+.fq-save {
   --entrance: fq-unfold;
   --duration: 1120ms;
 }

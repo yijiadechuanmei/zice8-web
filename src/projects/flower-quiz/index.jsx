@@ -369,6 +369,14 @@ export default function FlowerQuiz({ routeParams }) {
     return () => clearTimeout(timer)
   }, [error, data])
 
+  const showThanks = overlay === 'thanks' || overlay === 'thanksThenShare'
+  useEffect(() => {
+    if (!showThanks) return
+    const next = overlay === 'thanksThenShare' ? 'share' : ''
+    const timer = setTimeout(() => setOverlay(next), 1500)
+    return () => clearTimeout(timer)
+  }, [overlay, showThanks])
+
   function go(next) {
     setError('')
     setOverlay('')
@@ -400,7 +408,7 @@ export default function FlowerQuiz({ routeParams }) {
         )
         setData(response.state)
         if (won) go(response.state.prize.voucher ? 'prizes' : 'reserve')
-        else setOverlay('miss')
+        else setOverlay(body.attempt <= 2 ? 'thanksThenShare' : 'thanks')
       } else {
         setData(response)
         go(action === 'submit' ? 'result' : 'voucher')
@@ -811,6 +819,9 @@ export default function FlowerQuiz({ routeParams }) {
           {error || blockedMessage}
         </button>
       )}
+      {showThanks && (
+        <div className="fq-toast" role="status">谢谢参与</div>
+      )}
       {overlay === 'share' && (
         <div
           className="fq-mask"
@@ -829,24 +840,10 @@ export default function FlowerQuiz({ routeParams }) {
               <span className="fq-share-dots">···</span>
               <span className="fq-share-arrow" />
             </span>
-            <strong>点击右上角</strong>
-            <span>分享给好友</span>
-          </div>
-        </div>
-      )}
-      {overlay === 'miss' && (
-        <div
-          className="fq-mask"
-          role="dialog"
-          aria-modal="true"
-          aria-label="抽奖结果"
-        >
-          <div className="fq-dialog">
-            <h2>谢谢参与</h2>
-            <p>剩余抽奖机会 {data.remaining} 次</p>
-            <button className="fq-pill" onClick={() => setOverlay('')}>
-              返回幸运机
-            </button>
+            <p>
+              转发好友完成测试，<br />
+              <strong>追加抽奖次数</strong>，好运加码哦！
+            </p>
           </div>
         </div>
       )}
