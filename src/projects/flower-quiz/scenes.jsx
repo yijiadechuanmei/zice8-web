@@ -264,6 +264,7 @@ export function Draw({
   busy,
   spin,
   onDraw,
+  onPrizes,
   remaining,
   go,
   onShare,
@@ -315,7 +316,7 @@ export function Draw({
       </Hotspot>
       <WinnerTicker key={winnersPath} path={winnersPath} />
       <div className="fq-draw-links">
-        <button disabled={busy} onClick={() => go('prizes')}>
+        <button disabled={busy} onClick={onPrizes}>
           <img src={asset(base, '13-draw', 'my-prizes-v3')} alt="我的奖品" />
         </button>
         {done ? (

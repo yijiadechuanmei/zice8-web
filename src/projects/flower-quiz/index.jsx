@@ -16,6 +16,7 @@ import {
 } from './layout'
 import { ActionStrip, Artwork, Draw, Quiz, VoucherFields } from './scenes'
 import { makeVoucher } from './voucher'
+import { drawProgress } from './flow'
 import './style.css'
 
 // Fit the reference canvas to the available height as well as the width.
@@ -213,6 +214,7 @@ export default function FlowerQuiz({ routeParams }) {
   // useWechatAuth removes the callback token before the entry request runs.
   const [fromOAuth] = useState(() => Boolean(getTokenFromUrl()))
   const pending = useRef(false)
+  const [lastUsed, setLastUsed] = useState(0)
   const { authReady, blockedMessage, reauth } = useWechatAuth(key, config, {
     blockSnapshotUser: true,
   })
@@ -382,17 +384,19 @@ export default function FlowerQuiz({ routeParams }) {
     return () => clearTimeout(timer)
   }, [overlay, drawToast])
 
-  function go(next) {
+  function go(next, source) {
     setError('')
     setOverlay('')
-    // Keep the original entry point through reservation and voucher round trips.
-    if (next === 'prizes' && page !== 'reserve' && page !== 'voucher') {
-      setPrizesFrom(page)
-    } else if (page === 'draw' && next === 'reserve') {
-      setPrizesFrom('draw')
-    }
+    // Only a fresh entry sets the source. Reservation and voucher retain it.
+    if (source === 'home' || source === 'draw') setPrizesFrom(source)
     if (next === 'draw') setSpin({})
     setPage(next)
+  }
+  function showNoChances(state) {
+    const { used } = drawProgress(state, lastUsed)
+    setError('')
+    if (used < 3) setOverlay('noChancesThenShare')
+    else setError('抽奖次数不足')
   }
   async function send(action, body) {
     if (pending.current) return
@@ -406,6 +410,7 @@ export default function FlowerQuiz({ routeParams }) {
         body: JSON.stringify(body),
       })
       if (action === 'draw') {
+        setLastUsed((previous) => Math.max(previous, body.attempt))
         const target = prizeByResult[response.sector]
         const won = Boolean(
           response.state.prize && ![0, 5].includes(response.sector),
@@ -418,7 +423,7 @@ export default function FlowerQuiz({ routeParams }) {
           setTimeout(done, reduceMotion ? 120 : spinDuration),
         )
         setData(response.state)
-        if (won) go(response.state.prize.voucher ? 'prizes' : 'reserve')
+        if (won) go(response.state.prize.voucher ? 'prizes' : 'reserve', 'draw')
         else setOverlay(body.attempt <= 2 ? 'thanksThenShare' : 'thanks')
       } else {
         setData(response)
@@ -426,6 +431,18 @@ export default function FlowerQuiz({ routeParams }) {
       }
     } catch (e) {
       if (action === 'draw') setSpin({})
+      if (action === 'draw' && e.status === 409 && /抽奖机会已变化|抽奖次数不足/.test(e.message)) {
+        try {
+          const latest = await request(path)
+          setData(latest)
+          if (latest.flower && !drawProgress(latest, lastUsed).remaining) {
+            showNoChances(latest)
+            return
+          }
+        } catch {
+          // Keep the original error when refreshing the state fails.
+        }
+      }
       if (e.status !== 401 || !reauth())
         setError(e.message || '网络异常，请重试')
     } finally {
@@ -478,13 +495,9 @@ export default function FlowerQuiz({ routeParams }) {
       setError(blockedMessage || '请先完成测试')
       return
     }
-    if (!data.remaining) {
-      if (data.used < 3) {
-        setError('')
-        setOverlay('noChancesThenShare')
-      } else {
-        setError('抽奖次数不足')
-      }
+    const { used, remaining } = drawProgress(data, lastUsed)
+    if (!remaining) {
+      showNoChances(data)
       return
     }
     // 以抽奖接口读取的最新开关为准，避免页面停留期间配置已更改。
@@ -492,7 +505,7 @@ export default function FlowerQuiz({ routeParams }) {
       setError(closed)
       return
     }
-    send('draw', { attempt: data.used + 1 })
+    send('draw', { attempt: used + 1 })
   }
 
   function openImage(src) {
@@ -652,7 +665,7 @@ export default function FlowerQuiz({ routeParams }) {
               <button className="fq-pill" onClick={() => go('draw')}>
                 立即抽奖
               </button>
-              <button className="fq-pill" onClick={() => go('prizes')}>
+              <button className="fq-pill" onClick={() => go('prizes', 'home')}>
                 我的奖品
               </button>
             </div>
@@ -688,7 +701,8 @@ export default function FlowerQuiz({ routeParams }) {
           busy={busy}
           spin={spin}
           onDraw={draw}
-          remaining={data?.remaining ?? 0}
+          remaining={drawProgress(data, lastUsed).remaining}
+          onPrizes={() => go('prizes', 'draw')}
           go={go}
           onShare={shareTip}
           done={done}
@@ -785,7 +799,7 @@ export default function FlowerQuiz({ routeParams }) {
             'start-v8': ['开始测试', done ? () => go('result') : startQuiz],
             'rules-v8': ['活动规则', () => go('rules')],
             'gallery-v8': ['奖品图鉴', () => go('gallery')],
-            'prizes-v8': ['我的奖品', () => go('prizes')],
+            'prizes-v8': ['我的奖品', () => go('prizes', 'home')],
           }}
         />
       )
