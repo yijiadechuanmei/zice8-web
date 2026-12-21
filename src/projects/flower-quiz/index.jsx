@@ -190,6 +190,7 @@ export default function FlowerQuiz({ routeParams }) {
   const [config, setConfig] = useState(null)
   const [data, setData] = useState(null)
   const [page, setPage] = useState('landing')
+  const [prizesFrom, setPrizesFrom] = useState('home')
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState([])
   const [error, setError] = useState('')
@@ -369,17 +370,27 @@ export default function FlowerQuiz({ routeParams }) {
     return () => clearTimeout(timer)
   }, [error, data])
 
-  const showThanks = overlay === 'thanks' || overlay === 'thanksThenShare'
+  const drawToast = overlay === 'noChancesThenShare'
+    ? '抽奖次数不足'
+    : overlay === 'thanks' || overlay === 'thanksThenShare'
+      ? '谢谢参与'
+      : ''
   useEffect(() => {
-    if (!showThanks) return
-    const next = overlay === 'thanksThenShare' ? 'share' : ''
+    if (!drawToast) return
+    const next = overlay === 'thanks' ? '' : 'share'
     const timer = setTimeout(() => setOverlay(next), 1500)
     return () => clearTimeout(timer)
-  }, [overlay, showThanks])
+  }, [overlay, drawToast])
 
   function go(next) {
     setError('')
     setOverlay('')
+    // Keep the original entry point through reservation and voucher round trips.
+    if (next === 'prizes' && page !== 'reserve' && page !== 'voucher') {
+      setPrizesFrom(page)
+    } else if (page === 'draw' && next === 'reserve') {
+      setPrizesFrom('draw')
+    }
     if (next === 'draw') setSpin({})
     setPage(next)
   }
@@ -468,7 +479,12 @@ export default function FlowerQuiz({ routeParams }) {
       return
     }
     if (!data.remaining) {
-      setError('抽奖次数不足')
+      if (data.used < 3) {
+        setError('')
+        setOverlay('noChancesThenShare')
+      } else {
+        setError('抽奖次数不足')
+      }
       return
     }
     // 以抽奖接口读取的最新开关为准，避免页面停留期间配置已更改。
@@ -736,11 +752,8 @@ export default function FlowerQuiz({ routeParams }) {
             ) : (
               <p className="fq-prize-row">暂未获得奖品</p>
             )}
-            <button
-              className="fq-text"
-              onClick={() => go(done ? 'draw' : 'landing')}
-            >
-              {done ? '返回抽奖' : '返回主页'}
+            <button className="fq-text" onClick={() => go(prizesFrom)}>
+              返回
             </button>
           </div>
         </>
@@ -819,8 +832,8 @@ export default function FlowerQuiz({ routeParams }) {
           {error || blockedMessage}
         </button>
       )}
-      {showThanks && (
-        <div className="fq-toast" role="status">谢谢参与</div>
+      {drawToast && (
+        <div className="fq-toast" role="status">{drawToast}</div>
       )}
       {overlay === 'share' && (
         <div
