@@ -22,14 +22,9 @@
   -webkit-user-select: none;
 }
 
-.trip-reader__content[data-format='report'] .trip-reader__book {
-  margin-top: clamp(12px, 4svh, 48px);
-  --report-width: min(100%, calc(70svh * 0.703), calc((100svh - 176px) * 0.703));
-}
-
 .trip-reader__slide[data-format='report'] {
-  width: var(--report-width);
-  aspect-ratio: 1547 / 2200;
+  width: min(100%, 956px, calc(62svh * 1.406));
+  aspect-ratio: 2200 / 1565;
 }
 
 .trip-reader__slide img {
@@ -87,7 +82,7 @@
 }
 
 .trip-reader__content[data-format='report'] .trip-reader__controls {
-  width: var(--report-width);
+  width: min(100%, 956px, calc(62svh * 1.406));
 }
 
 .trip-reader__controls button {
@@ -123,11 +118,9 @@
 @media (max-height: 520px) {
   .trip-reader__book { margin-top: 8px; gap: 4px; }
   .trip-reader__slide { width: min(100%, max(148px, calc(134.7svh - 175.1px))); }
-  .trip-reader__content[data-format='report'] .trip-reader__book {
-    margin-top: 8px;
-    --report-width: min(100%, calc((100svh - 112px) * 0.703));
-  }
+  .trip-reader__slide[data-format='report'] { width: min(100%, max(155px, calc(140.6svh - 182.8px))); }
   .trip-reader__controls { width: min(100%, max(148px, calc(134.7svh - 175.1px))); }
+  .trip-reader__content[data-format='report'] .trip-reader__controls { width: min(100%, max(155px, calc(140.6svh - 182.8px))); }
   .trip-reader__controls button { width: 36px; height: 36px; }
 }
 
