@@ -12,5 +12,6 @@ export function tripBookAssetBase(activityKey, mobileConfig) {
 }
 
 export function bookPageUrl(base, bookId, pageIndex) {
-  return `${base}/books/${bookId}/${String(pageIndex + 1).padStart(2, '0')}.webp`
+  const folder = bookId === 'report' ? 'report-v2' : bookId
+  return `${base}/books/${folder}/${String(pageIndex + 1).padStart(2, '0')}.webp`
 }

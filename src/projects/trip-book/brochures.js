@@ -7,9 +7,9 @@ export function getBrochures(mobileConfig, activityKey) {
       const page = String(number).padStart(2, '0')
       return {
         title: `宣传折页 ${page}`,
-        url: `${base}/brochures/${page}.webp`,
-        previewUrl: `${base}/hd-v1/brochures/${page}.webp`,
-        thumbnailUrl: `${base}/brochures/${page}-thumb.webp`,
+        url: `${base}/brochures-v2/${page}.webp`,
+        previewUrl: `${base}/hd-v1/brochures-v2/${page}.webp`,
+        thumbnailUrl: `${base}/brochures-v2/${page}-thumb.webp`,
       }
     })
   }
