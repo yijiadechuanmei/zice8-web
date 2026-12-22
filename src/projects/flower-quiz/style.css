@@ -91,6 +91,7 @@
 .fq-scene-quiz {
   --quiz-lift: 80px;
   --art-lift: var(--quiz-lift);
+  font-family: system-ui, sans-serif;
 }
 .fq-scene-result {
   --card-lift: 36px;
@@ -222,10 +223,10 @@ button.fq-layer:not(.fq-option)::after {
 }
 .fq-question-heading h2 {
   margin: 0;
-  font:
-    700 38px/1.25 'Flower Quiz Serif',
-    Songti SC,
-    serif;
+  font-family: inherit;
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.25;
 }
 .fq-option {
   display: flex;
@@ -236,6 +237,7 @@ button.fq-layer:not(.fq-option)::after {
   border-radius: 15px;
   background: #f4f7efde;
   text-align: left;
+  font-family: inherit;
   font-size: 28px;
   line-height: 1.2;
   transition:

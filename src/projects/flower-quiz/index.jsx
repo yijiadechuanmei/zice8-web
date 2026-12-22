@@ -248,13 +248,6 @@ export default function FlowerQuiz({ routeParams }) {
   useWechatShare(key, share, setWechatStatus)
 
   useEffect(() => {
-    // Warm the font used by the rules, quiz and reservation screens.
-    document.fonts?.load('700 1em "Flower Quiz Serif"').catch(() => {
-      // The system serif fallback keeps the quiz usable on a failed download.
-    })
-  }, [])
-
-  useEffect(() => {
     let live = true
     request('/activities/' + encodeURIComponent(key) + '/public-config', {
       skipAuth: true,
