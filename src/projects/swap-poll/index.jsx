@@ -3,6 +3,7 @@ import { request } from '../../shared/api/request'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
 import resultStudio from './assets/result-studio.jpg'
+import rewardTicket from './assets/reward-ticket.svg'
 import './style.css'
 
 const phones = ['19882617696', '19882617697']
@@ -126,7 +127,9 @@ export default function SwapPoll({ routeParams }) {
           <span className="sp-location">四川 / 广安</span>
         </header>
         {record ? (
-          <section className="sp-result">
+          <section
+            className={'sp-result' + (record.state === 'ready' && config?.mobileConfig?.groupQrUrl ? ' sp-result-group' : '')}
+          >
             <div className="sp-result-content">
               <div className="sp-result-hero">
                 <img
@@ -142,17 +145,23 @@ export default function SwapPoll({ routeParams }) {
               </div>
               {record.code ? (
                 <div className="sp-reward">
+                  <img className="sp-reward-art" src={rewardTicket} alt="" aria-hidden="true" />
                   <div className="sp-reward-head">
-                    <span>问卷奖励</span>
-                    <b>{statusText[record.state]}</b>
+                    <span>问卷完成奖励</span>
+                    <b className={'sp-reward-state sp-reward-state-' + record.state}>
+                      {statusText[record.state]}
+                    </b>
                   </div>
                   <div className="sp-reward-value">
                     <span>¥</span>
                     <strong>10</strong>
-                    <small>现金</small>
+                    <div className="sp-reward-unit">
+                      <b>现金奖励</b>
+                      <small>客服核销后发放</small>
+                    </div>
                   </div>
                   <div className="sp-claim-code">
-                    <span>领取码</span>
+                    <span>专属领取码</span>
                     <output>{record.code}</output>
                   </div>
                 </div>
