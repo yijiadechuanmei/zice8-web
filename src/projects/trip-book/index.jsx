@@ -4,7 +4,7 @@ import ActivityBgmPlayer from '../../shared/components/ActivityBgmPlayer'
 import { activityAudioService } from '../../shared/audio/activityAudioService'
 import BookPage from './BookPage'
 import BrochurePage from './BrochurePage'
-import { BOOKS } from './books'
+import { BOOKS, tripBookAssetBase } from './books'
 import brand from './brand.png'
 import './style.css'
 
@@ -41,20 +41,26 @@ function MaterialList({ items, onSelect }) {
   )
 }
 
-function HomeVideo({ videoUrl }) {
+function HomeVideo({ videoRef, activityKey, mobileConfig, autoPlay }) {
+  const defaultVideo = activityKey === 'xmqt26' && !mobileConfig?.videoUrl
+    ? `${tripBookAssetBase(activityKey, mobileConfig)}/video/home-92ec3397`
+    : null
   const resumeMusic = () => {
     const state = activityAudioService.getState()
     if (state.enabled && !state.userPaused) activityAudioService.play('video-finished')
   }
   return (
     <video
+      ref={videoRef}
       className="trip-book__video"
       aria-label="2026年襄阳客运段标准化规范化建设视频"
-      src={videoUrl}
+      src={defaultVideo ? `${defaultVideo}.mp4` : mobileConfig?.videoUrl}
+      poster={defaultVideo ? `${defaultVideo}.jpg` : mobileConfig?.videoPoster}
+      autoPlay={autoPlay}
       controls
       playsInline
       webkit-playsinline="true"
-      preload="none"
+      preload="metadata"
       onPlay={() => activityAudioService.pause('video')}
       onPause={resumeMusic}
       onEnded={resumeMusic}
@@ -66,6 +72,8 @@ export default function TripBookProject({ routeParams }) {
   const activityKey = routeParams.activityKey
   const [config, setConfig] = useState(undefined)
   const [page, setPage] = useState(initialPage)
+  const [autoPlay, setAutoPlay] = useState(page.type === 'home')
+  const video = useRef(null)
   const dialog = useRef(null)
 
   useLayoutEffect(() => {
@@ -85,6 +93,8 @@ export default function TripBookProject({ routeParams }) {
 
   // History entries can make WeChat show its navigation bar and resize the webview.
   function openMaterial(label) {
+    video.current?.pause()
+    setAutoPlay(false)
     if (label === '汇报材料') setPage({ type: 'book', bookId: 'report' })
     else if (label === '宣传折页') setPage({ type: 'brochures' })
     else if (label === guideTitle) setPage({ type: 'guides' })
@@ -116,7 +126,12 @@ export default function TripBookProject({ routeParams }) {
                 <h1><img src={brand} alt="骧梦新程  宜途臻享" /></h1>
                 <p>2026年襄阳客运段标准化规范化建设</p>
               </header>
-              <HomeVideo videoUrl={config?.mobileConfig?.videoUrl} />
+              <HomeVideo
+                videoRef={video}
+                activityKey={activityKey}
+                mobileConfig={config?.mobileConfig}
+                autoPlay={autoPlay}
+              />
               <MaterialList items={materials} onSelect={openMaterial} />
             </div>
           </div>
