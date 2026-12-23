@@ -15,7 +15,8 @@ const statusText = {
 export default function SwapPoll({ routeParams }) {
   const key = routeParams.activityKey
   const path = '/swap-poll/' + encodeURIComponent(key)
-  const assetBase = 'https://assets.zice8.com/swap_poll/' + encodeURIComponent(key)
+  const assetBase =
+    'https://assets.zice8.com/swap_poll/' + encodeURIComponent(key)
   const [config, setConfig] = useState(null)
   const [data, setData] = useState(null)
   const [index, setIndex] = useState(-1)
@@ -116,66 +117,82 @@ export default function SwapPoll({ routeParams }) {
     <main className={'sp-shell sp-' + screen + '-screen'}>
       <div className="sp-inner">
         <header className="sp-head">
-          <img className="sp-logo" src={assetBase + '/logo.png'} alt="小正快跑" />
+          <img
+            className="sp-logo"
+            src={assetBase + '/logo.png'}
+            alt="小正快跑"
+          />
           <span className="sp-location">四川 / 广安</span>
         </header>
         {record ? (
           <section className="sp-result">
-            <span className="sp-complete">问卷已提交</span>
-            <h1>感谢你的参与。</h1>
-            <p>你的用车体验，将帮助我们了解广安车主的换电需求。</p>
-            <div className="sp-ticket">
-              <div>
-                <span>{record.code ? '现金奖励' : '本次奖励'}</span>
-                <b>{statusText[record.state]}</b>
-              </div>
+            <div className="sp-result-main">
+              <span className="sp-result-label">小正快跑 · 广安车主调研</span>
+              <h1>问卷提交成功</h1>
+              <p className="sp-result-lead">感谢你分享真实的用车与补电习惯。</p>
               {record.code ? (
-                <>
-                  <strong>
-                    10 <small>元</small>
-                  </strong>
-                  <span className="sp-code-label">专属领取码</span>
-                  <output>{record.code}</output>
-                </>
+                <div className="sp-ticket">
+                  <div className="sp-ticket-head">
+                    <span>10 元现金奖励</span>
+                    <b>{statusText[record.state]}</b>
+                  </div>
+                  <div className="sp-ticket-amount">
+                    <span>¥</span>
+                    <strong>10</strong>
+                  </div>
+                  <div className="sp-ticket-code">
+                    <span>领取码</span>
+                    <output>{record.code}</output>
+                  </div>
+                </div>
               ) : (
-                <p>前 100 份奖励资格已发完，你的问卷已成功提交。</p>
+                <div className="sp-result-full">
+                  <strong>奖励名额已满</strong>
+                  <p>前 100 份奖励资格已发完，你的问卷已成功提交。</p>
+                </div>
+              )}
+              {record.state === 'ready' && (
+                <p className="sp-result-note">
+                  请截图此页，加入「小正换电广安车主群」并私信群内客服领取。领取码仅可使用一次，请勿发到群聊。
+                </p>
+              )}
+              {record.state === 'locked' && (
+                <p className="sp-result-note">
+                  客服正在办理，请在原会话中确认转账进度。
+                </p>
+              )}
+              {record.state === 'paid' && (
+                <p className="sp-result-note">
+                  奖励已登记发放，请在原微信会话中查看。
+                </p>
+              )}
+              {config?.mobileConfig?.groupQrUrl && record.state === 'ready' && (
+                <img
+                  className="sp-qr"
+                  src={config.mobileConfig.groupQrUrl}
+                  alt="长按识别广安车主群二维码"
+                />
               )}
             </div>
-            {record.state === 'ready' && (
-              <p>
-                请保存本页截图，加入「小正换电广安车主群」，私信群内客服领取。领取码仅可使用一次，请勿发到群聊。
-              </p>
-            )}
-            {record.state === 'locked' && (
-              <p>客服正在处理，请在原会话中确认转账进度。</p>
-            )}
-            {record.state === 'paid' && (
-              <p>客服已登记发放，请在原微信会话中查看。</p>
-            )}
-            {config?.mobileConfig?.groupQrUrl && record.state === 'ready' && (
-              <img
-                className="sp-qr"
-                src={config.mobileConfig.groupQrUrl}
-                alt="长按识别广安车主群二维码"
-              />
-            )}
-            <div className="sp-mini-program">
-              <div>
-                <strong>小正快跑小程序</strong>
-                <span>长按识别，了解换电服务</span>
+            <div className="sp-result-bottom">
+              <div className="sp-mini-program">
+                <img src={assetBase + '/qr.jpg'} alt="小正快跑小程序码" />
+                <div>
+                  <strong>小正快跑小程序</strong>
+                  <span>长按识别，了解换电服务</span>
+                </div>
               </div>
-              <img src={assetBase + '/qr.jpg'} alt="小正快跑小程序码" />
+              {record.code && (
+                <div className="sp-contacts">
+                  <span>活动客服</span>
+                  {phones.map((p) => (
+                    <a key={p} href={'tel:' + p}>
+                      {p}
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
-            {record.code && (
-              <div className="sp-contacts">
-                联系活动客服
-                {phones.map((p) => (
-                  <a key={p} href={'tel:' + p}>
-                    {p}
-                  </a>
-                ))}
-              </div>
-            )}
           </section>
         ) : hero ? (
           <>
