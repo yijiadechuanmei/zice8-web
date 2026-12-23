@@ -126,21 +126,31 @@ export default function SwapPoll({ routeParams }) {
         </header>
         {record ? (
           <section className="sp-result">
-            <div className="sp-result-main">
-              <span className="sp-result-label">小正快跑 · 广安车主调研</span>
-              <h1>问卷提交成功</h1>
-              <p className="sp-result-lead">感谢你分享真实的用车与补电习惯。</p>
+            <div className="sp-result-content">
+              <div className="sp-result-hero">
+                <div>
+                  <span className="sp-result-label">广安车主调研 · 已完成</span>
+                  <h1>感谢参与</h1>
+                  <p>小正快跑换电宝</p>
+                </div>
+                <img
+                  src={assetBase + '/product.png'}
+                  alt=""
+                  aria-hidden="true"
+                />
+              </div>
               {record.code ? (
-                <div className="sp-ticket">
-                  <div className="sp-ticket-head">
-                    <span>10 元现金奖励</span>
+                <div className="sp-reward">
+                  <div className="sp-reward-head">
+                    <span>问卷奖励</span>
                     <b>{statusText[record.state]}</b>
                   </div>
-                  <div className="sp-ticket-amount">
+                  <div className="sp-reward-value">
                     <span>¥</span>
                     <strong>10</strong>
+                    <small>现金</small>
                   </div>
-                  <div className="sp-ticket-code">
+                  <div className="sp-claim-code">
                     <span>领取码</span>
                     <output>{record.code}</output>
                   </div>
@@ -153,7 +163,7 @@ export default function SwapPoll({ routeParams }) {
               )}
               {record.state === 'ready' && (
                 <p className="sp-result-note">
-                  请截图此页，加入「小正换电广安车主群」并私信群内客服领取。领取码仅可使用一次，请勿发到群聊。
+                  截图本页，加入「小正换电广安车主群」并私信群内客服领取。请勿在群聊公开领取码。
                 </p>
               )}
               {record.state === 'locked' && (
@@ -174,13 +184,13 @@ export default function SwapPoll({ routeParams }) {
                 />
               )}
             </div>
-            <div className="sp-result-bottom">
+            <div className="sp-result-footer">
               <div className="sp-mini-program">
-                <img src={assetBase + '/qr.jpg'} alt="小正快跑小程序码" />
                 <div>
                   <strong>小正快跑小程序</strong>
                   <span>长按识别，了解换电服务</span>
                 </div>
+                <img src={assetBase + '/qr.jpg'} alt="小正快跑小程序码" />
               </div>
               {record.code && (
                 <div className="sp-contacts">
