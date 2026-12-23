@@ -371,7 +371,20 @@
   color: var(--ink);
 }
 .sp-result-screen .sp-inner {
-  background: #f5f6f6;
+  background: #faf9f6;
+  padding-right: 0;
+  padding-left: 0;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+.sp-result-screen .sp-head {
+  height: clamp(50px, 7svh, 64px);
+  padding: 0 var(--pad);
+  background: #222529;
+  border-color: #ffffff26;
+  color: #fff;
+}
+.sp-result-screen .sp-logo {
+  filter: brightness(0) invert(1);
 }
 .sp-result {
   flex: 1;
@@ -379,110 +392,117 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(13px, 3.5svh, 31px) 0 clamp(15px, 3svh, 28px);
+  padding: 0;
 }
-.sp-result-content,
-.sp-result-footer {
-  flex: none;
+.sp-result-content {
+  min-height: 0;
 }
 .sp-result-hero {
   position: relative;
-  min-height: clamp(139px, 22svh, 197px);
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  height: clamp(185px, 34svh, 294px);
   overflow: hidden;
+  background: #222529;
+  color: #fff;
+}
+.sp-result-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #17191ba6, #17191b05 70%);
+  pointer-events: none;
 }
 .sp-result-hero > div {
-  z-index: 1;
-  padding-top: clamp(10px, 2.4svh, 24px);
+  position: relative;
+  z-index: 2;
+  padding: clamp(25px, 4svh, 40px) var(--pad);
 }
 .sp-result-label {
   display: block;
-  color: #66727a;
+  color: #ffffffbe;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.045em;
+  font-weight: 500;
+  letter-spacing: 0.12em;
 }
 .sp-result h1 {
-  font-size: clamp(32px, 8.8vw, 45px);
-  letter-spacing: -0.065em;
-  font-weight: 760;
-  line-height: 1.16;
-  margin-top: 9px;
+  font-size: clamp(32px, 9vw, 43px);
+  letter-spacing: -0.05em;
+  font-weight: 730;
+  line-height: 1.15;
+  margin-top: 13px;
 }
 .sp-result-hero p {
-  margin-top: 6px;
-  color: #5f6971;
-  font-size: 13px;
+  margin-top: 11px;
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: 0.06em;
 }
-.sp-result-hero img {
+.sp-result-artwork {
   position: absolute;
-  right: 0;
-  bottom: 3px;
-  width: clamp(140px, 43vw, 205px);
-  height: 94%;
-  object-fit: contain;
-  object-position: right bottom;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 50%;
 }
 .sp-reward {
-  border-top: 1px solid #9ba9b0;
-  border-bottom: 1px solid #c5cdd1;
-  padding: clamp(11px, 2.1svh, 20px) 0 clamp(12px, 2.3svh, 21px);
+  margin: 0 var(--pad);
+  padding: clamp(17px, 2.7svh, 25px) 0 0;
 }
 .sp-reward-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 10px;
-  color: #526069;
-  font-size: 13px;
+  color: #586068;
+  font-size: 12px;
 }
 .sp-reward-head b {
-  color: #d3581a;
+  color: #ce5a23;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .sp-reward-value {
   display: flex;
   align-items: baseline;
-  gap: 4px;
-  color: #ef6a24;
+  gap: 3px;
+  color: #e76027;
   line-height: 1;
-  margin-top: 3px;
+  margin-top: 2px;
 }
 .sp-reward-value > span {
-  font-size: 28px;
-  font-weight: 650;
+  font-size: 24px;
+  font-weight: 620;
 }
 .sp-reward-value strong {
-  font-size: clamp(70px, 19vw, 106px);
-  letter-spacing: -0.1em;
-  font-weight: 720;
+  font-size: clamp(62px, 17vw, 88px);
+  letter-spacing: -0.085em;
+  font-weight: 700;
 }
 .sp-reward-value small {
   margin-left: 10px;
-  color: #424e56;
-  font-size: 13px;
-  font-weight: 650;
+  color: #515a60;
+  font-size: 12px;
+  font-weight: 600;
 }
 .sp-claim-code {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: clamp(7px, 1.5svh, 14px);
-  padding: 11px 0 0;
-  border-top: 1px solid #d5dcdf;
+  margin-top: clamp(9px, 1.6svh, 15px);
+  padding: 13px 15px;
+  background: #24282b;
+  color: #fff;
+  border-radius: 4px;
 }
 .sp-claim-code span {
   flex: none;
   font-size: 12px;
-  color: #5b6972;
+  color: #c0c7c9;
 }
 .sp-claim-code output {
   font:
-    650 clamp(16px, 5.2vw, 23px)/1.2 ui-monospace,
+    650 clamp(16px, 5.2vw, 22px)/1.2 ui-monospace,
     SFMono-Regular,
     Menlo,
     monospace;
@@ -492,9 +512,9 @@
   user-select: all;
 }
 .sp-result-full {
-  border-top: 1px solid #9ba9b0;
-  border-bottom: 1px solid #c5cdd1;
-  padding: 21px 0 24px;
+  margin: 0 var(--pad);
+  padding: 24px 0;
+  border-bottom: 1px solid #d6d9d9;
 }
 .sp-result-full strong {
   font-size: 24px;
@@ -509,18 +529,32 @@
   line-height: 1.6;
 }
 .sp-result .sp-result-note {
-  margin-top: clamp(13px, 2.3svh, 21px);
+  margin: clamp(14px, 2.3svh, 21px) var(--pad) 0;
+}
+.sp-ready-instructions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: clamp(14px, 2.3svh, 21px) var(--pad) 0;
+}
+.sp-ready-instructions .sp-result-note {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
 }
 .sp-qr {
   display: block;
+  width: min(12svh, 85px);
   height: min(12svh, 85px);
-  max-width: 100%;
+  flex: none;
   object-fit: contain;
-  margin-top: 7px;
+  background: #fff;
 }
 .sp-result-footer {
-  border-top: 1px solid #c5cdd1;
-  padding-top: clamp(13px, 2.3svh, 20px);
+  flex: none;
+  margin: 0 var(--pad);
+  border-top: 1px solid #d8dcdc;
+  padding-top: clamp(12px, 2svh, 19px);
 }
 .sp-mini-program {
   display: flex;
@@ -541,8 +575,8 @@
   font-size: 12px;
 }
 .sp-mini-program img {
-  width: clamp(92px, 28vw, 120px);
-  height: clamp(92px, 28vw, 120px);
+  width: clamp(82px, 25vw, 108px);
+  height: clamp(82px, 25vw, 108px);
   flex: none;
   object-fit: contain;
   background: #fff;
@@ -641,24 +675,20 @@
     margin-bottom: 7px;
   }
   .sp-result {
-    padding-top: 9px;
-    padding-bottom: 9px;
+    padding: 0;
   }
   .sp-result-hero {
-    min-height: 130px;
+    height: 185px;
   }
   .sp-result-hero > div {
-    padding-top: 7px;
+    padding-top: 20px;
   }
   .sp-result h1 {
     font-size: 30px;
-    margin-top: 5px;
-  }
-  .sp-result-hero img {
-    width: 137px;
+    margin-top: 8px;
   }
   .sp-reward {
-    padding: 10px 0 11px;
+    padding-top: 11px;
   }
   .sp-reward-value strong {
     font-size: 63px;
@@ -671,6 +701,16 @@
     margin-top: 8px;
     font-size: 12px;
     line-height: 1.42;
+  }
+  .sp-ready-instructions {
+    margin-top: 8px;
+  }
+  .sp-ready-instructions .sp-result-note {
+    margin-top: 0;
+  }
+  .sp-qr {
+    width: 60px;
+    height: 60px;
   }
   .sp-result-footer {
     padding-top: 8px;
@@ -701,13 +741,17 @@
     display: none;
   }
   .sp-result-hero {
-    min-height: 104px;
+    height: 140px;
   }
-  .sp-result-hero img {
-    width: 105px;
+  .sp-result-hero > div {
+    padding-top: 14px;
   }
   .sp-result h1 {
     font-size: 26px;
+    margin-top: 5px;
+  }
+  .sp-result-hero p {
+    margin-top: 5px;
   }
   .sp-reward-value strong {
     font-size: 49px;

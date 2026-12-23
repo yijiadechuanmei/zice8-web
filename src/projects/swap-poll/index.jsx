@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { request } from '../../shared/api/request'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
+import resultStudio from './assets/result-studio.jpg'
 import './style.css'
 
 const phones = ['19882617696', '19882617697']
@@ -128,16 +129,16 @@ export default function SwapPoll({ routeParams }) {
           <section className="sp-result">
             <div className="sp-result-content">
               <div className="sp-result-hero">
-                <div>
-                  <span className="sp-result-label">广安车主调研 · 已完成</span>
-                  <h1>感谢参与</h1>
-                  <p>小正快跑换电宝</p>
-                </div>
                 <img
-                  src={assetBase + '/product.png'}
-                  alt=""
-                  aria-hidden="true"
+                  className="sp-result-artwork"
+                  src={resultStudio}
+                  alt="小正快跑换电柜、电池与电动车"
                 />
+                <div>
+                  <span className="sp-result-label">广安车主调研</span>
+                  <h1>感谢参与</h1>
+                  <p>问卷已完成</p>
+                </div>
               </div>
               {record.code ? (
                 <div className="sp-reward">
@@ -162,9 +163,18 @@ export default function SwapPoll({ routeParams }) {
                 </div>
               )}
               {record.state === 'ready' && (
-                <p className="sp-result-note">
-                  截图本页，加入「小正换电广安车主群」并私信群内客服领取。请勿在群聊公开领取码。
-                </p>
+                <div className="sp-ready-instructions">
+                  <p className="sp-result-note">
+                    截图本页，加入「小正换电广安车主群」并私信群内客服领取。请勿在群聊公开领取码。
+                  </p>
+                  {config?.mobileConfig?.groupQrUrl && (
+                    <img
+                      className="sp-qr"
+                      src={config.mobileConfig.groupQrUrl}
+                      alt="长按识别广安车主群二维码"
+                    />
+                  )}
+                </div>
               )}
               {record.state === 'locked' && (
                 <p className="sp-result-note">
@@ -175,13 +185,6 @@ export default function SwapPoll({ routeParams }) {
                 <p className="sp-result-note">
                   奖励已登记发放，请在原微信会话中查看。
                 </p>
-              )}
-              {config?.mobileConfig?.groupQrUrl && record.state === 'ready' && (
-                <img
-                  className="sp-qr"
-                  src={config.mobileConfig.groupQrUrl}
-                  alt="长按识别广安车主群二维码"
-                />
               )}
             </div>
             <div className="sp-result-footer">
