@@ -50,6 +50,7 @@ const LiubaiAssessmentProject = lazy(() => import('./liubai-assessment/index.jsx
 const TripBookProject = lazy(() => import('./trip-book/index.jsx'))
 
 const activityTypeProjects = {
+  tech_rate: lazy(() => import('./tech-rate/index.jsx')),
   trip_book: TripBookProject,
   flower_quiz: lazy(() => import('./flower-quiz/index.jsx')),
   shide: lazy(() => import('./shide/index.jsx')),

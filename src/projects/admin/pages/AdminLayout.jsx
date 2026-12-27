@@ -40,6 +40,7 @@ import {
 import AccountPage from './AccountPage'
 import { FlowerSettings, FlowerUserManager } from '../components/FlowerAdmin'
 import ActivityConfigPage from './ActivityConfigPage'
+import TechRateAdmin from '../components/TechRateAdmin'
 import ActivityDashboard from './ActivityDashboard'
 import DataViewPage from './DataViewPage'
 import { TrafficQuizData, TrafficQuizOverview } from '../components/TrafficQuizAdmin'
@@ -219,6 +220,9 @@ export default function AdminLayout({
   const selectedPhaseScope = selectedActivity?.type === 'phase_quiz_lottery'
     ? phaseScopeByActivity[selectedActivity.activityKey] || 'all'
     : 'all'
+  const techRateView = selectedActivity?.type === 'tech_rate'
+    ? <TechRateAdmin key={selectedActivity.activityKey} activity={selectedActivity} view={activeTab} />
+    : null
   const selectedActivityUrl = selectedActivity ? buildActivityUrl(selectedActivity) : ''
 
   const visibleTabs = tabs.filter((tab) => {
@@ -432,7 +436,7 @@ export default function AdminLayout({
           />
 
           {!selectedActivity && !['loginLogs', 'paymentTest'].includes(activeTab) ? <Card><Empty description="请选择左侧活动" /></Card> : null}
-          {selectedActivity && activeTab === 'overview' ? selectedActivity.type === 'jtqa' ? <TrafficQuizOverview activity={selectedActivity} /> : <ActivityDashboard activity={selectedActivity} compact phaseScope={selectedPhaseScope} /> : null}
+          {selectedActivity && activeTab === 'overview' ? techRateView || (selectedActivity.type === 'jtqa' ? <TrafficQuizOverview activity={selectedActivity} /> : <ActivityDashboard activity={selectedActivity} compact phaseScope={selectedPhaseScope} />) : null}
           {selectedActivity?.type === 'flower_quiz' && activeTab === 'flowerUsers' && canManageActivityConfig && (
             <FlowerUserManager key={selectedActivity.activityKey} activity={selectedActivity} />
           )}
@@ -443,8 +447,8 @@ export default function AdminLayout({
             </div> : <ActivityConfigPage activity={selectedActivity} />
           ) : null}
           {selectedActivity && activeTab === 'activityConfig' && !canManageActivityConfig ? <Card><Empty description="无权修改活动配置" /></Card> : null}
-          {selectedActivity && activeTab === 'dashboard' ? selectedActivity.type === 'jtqa' ? <TrafficQuizOverview activity={selectedActivity} /> : <ActivityDashboard activity={selectedActivity} phaseScope={selectedPhaseScope} /> : null}
-          {selectedActivity && activeTab === 'data' ? selectedActivity.type === 'jtqa' ? <TrafficQuizData activity={selectedActivity} /> : <DataViewPage activity={selectedActivity} phaseScope={selectedPhaseScope} /> : null}
+          {selectedActivity && activeTab === 'dashboard' ? techRateView || (selectedActivity.type === 'jtqa' ? <TrafficQuizOverview activity={selectedActivity} /> : <ActivityDashboard activity={selectedActivity} phaseScope={selectedPhaseScope} />) : null}
+          {selectedActivity && activeTab === 'data' ? techRateView || (selectedActivity.type === 'jtqa' ? <TrafficQuizData activity={selectedActivity} /> : <DataViewPage activity={selectedActivity} phaseScope={selectedPhaseScope} />) : null}
           {selectedActivity && activeTab === 'quizImport' && selectedActivity.type === 'quiz' && canAccessQuizImport ? <QuizQuestionImportPage activity={selectedActivity} /> : null}
           {selectedActivity && activeTab === 'quizImport' && selectedActivity.type === 'quiz' && !canAccessQuizImport ? <Card><Empty description="无权访问题库导入，请联系管理员授权。" /></Card> : null}
           {selectedActivity && activeTab === 'qualityMonth' && selectedActivity.type === 'otsuka_quality_month_quiz' ? <QualityMonthAdminPage activity={selectedActivity} /> : null}
