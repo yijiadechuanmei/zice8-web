@@ -229,6 +229,9 @@ export default function FlowerQuiz({ routeParams }) {
       : phase === 'ended'
         ? '活动已结束'
         : ''
+  const activityEnded = phase === 'ended'
+  const endedWithoutPrize = activityEnded && !data?.prize
+  const endedWinner = activityEnded && Boolean(data?.prize)
   const inviteCode = data?.inviteCode
   const linkCode = shareCode || inviteCode
   const share = useMemo(() => {
@@ -288,11 +291,11 @@ export default function FlowerQuiz({ routeParams }) {
           return
         setShareCode(d.shareCode || d.inviteCode || '')
         setData(d)
-        // A returning winner should land on their prize record. The return
-        // action on that page leads back to the activity home screen.
-        if (d.prize) {
+        if (d.config?.phase === 'ended' && d.prize) {
           setPrizesFrom('home')
           setPage('prizes')
+        } else if (d.config?.phase === 'ended') {
+          setPage('home')
         }
       })
       .catch((e) => {
@@ -752,29 +755,33 @@ export default function FlowerQuiz({ routeParams }) {
                     </p>
                   </div>
                 </div>
-                <button
-                  className="fq-reservation-action"
-                  onClick={() => go(prize.voucher ? 'voucher' : 'reserve')}
-                >
-                  {prize.voucher ? (
-                    <img
-                      src={asset(base, '15-reservations', 'view-reservation')}
-                      alt="查看预约"
-                    />
-                  ) : (
-                    <img
-                      src={asset(base, '14-winner', 'book-visit')}
-                      alt="预约到访"
-                    />
-                  )}
-                </button>
+                {(!endedWinner || prize.voucher) && (
+                  <button
+                    className="fq-reservation-action"
+                    onClick={() => go(prize.voucher ? 'voucher' : 'reserve')}
+                  >
+                    {prize.voucher ? (
+                      <img
+                        src={asset(base, '15-reservations', 'view-reservation')}
+                        alt="查看预约"
+                      />
+                    ) : (
+                      <img
+                        src={asset(base, '14-winner', 'book-visit')}
+                        alt="预约到访"
+                      />
+                    )}
+                  </button>
+                )}
               </>
             ) : (
               <p className="fq-prize-row">暂未获得奖品</p>
             )}
-            <button className="fq-text" onClick={() => go(prizesFrom)}>
-              返回
-            </button>
+            {!endedWinner && (
+              <button className="fq-text" onClick={() => go(prizesFrom)}>
+                返回
+              </button>
+            )}
           </div>
         </>
       )
@@ -790,6 +797,7 @@ export default function FlowerQuiz({ routeParams }) {
               'back-to-prizes': ['返回我的奖品', () => go('prizes')],
               'navigation-v4': ['一键导航', openNavigation],
             }}
+            omit={endedWinner ? ['navigation-v4'] : []}
           />
           <VoucherFields prize={prize} />
         </>
@@ -841,13 +849,15 @@ export default function FlowerQuiz({ routeParams }) {
           <div
             key={page === 'quiz' ? 'quiz-' + index : page}
             className={'fq-scene fq-scene-' + page}
-            inert={overlay ? true : undefined}
+            inert={overlay || endedWithoutPrize ? true : undefined}
           >
             {scene}
           </div>
         </FlowerStage>
       </div>
-      {(error || (blockedMessage && blockedMessage !== hiddenBlockedMessage)) && (
+      {endedWithoutPrize ? (
+        <div role="alert" className="fq-toast">活动已结束</div>
+      ) : (error || (blockedMessage && blockedMessage !== hiddenBlockedMessage)) && (
         <div role="alert" className="fq-toast">
           {error || blockedMessage}
         </div>
