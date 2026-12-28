@@ -195,6 +195,7 @@ export default function FlowerQuiz({ routeParams }) {
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState([])
   const [error, setError] = useState('')
+  const [hiddenBlockedMessage, setHiddenBlockedMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [overlay, setOverlay] = useState('')
   const [spin, setSpin] = useState({})
@@ -287,6 +288,12 @@ export default function FlowerQuiz({ routeParams }) {
           return
         setShareCode(d.shareCode || d.inviteCode || '')
         setData(d)
+        // A returning winner should land on their prize record. The return
+        // action on that page leads back to the activity home screen.
+        if (d.prize) {
+          setPrizesFrom('home')
+          setPage('prizes')
+        }
       })
       .catch((e) => {
         if (live && !(e.status === 401 && reauth())) setError(e.message)
@@ -360,10 +367,16 @@ export default function FlowerQuiz({ routeParams }) {
   ])
 
   useEffect(() => {
-    if (!error || !data) return
+    if (!error) return
     const timer = setTimeout(() => setError(''), 3200)
     return () => clearTimeout(timer)
-  }, [error, data])
+  }, [error])
+  useEffect(() => {
+    setHiddenBlockedMessage('')
+    if (!blockedMessage) return
+    const timer = setTimeout(() => setHiddenBlockedMessage(blockedMessage), 3200)
+    return () => clearTimeout(timer)
+  }, [blockedMessage])
 
   const drawToast = overlay === 'noChancesThenShare'
     ? '抽奖次数不足'
@@ -834,10 +847,10 @@ export default function FlowerQuiz({ routeParams }) {
           </div>
         </FlowerStage>
       </div>
-      {(error || blockedMessage) && (
-        <button role="alert" className="fq-toast" onClick={() => setError('')}>
+      {(error || (blockedMessage && blockedMessage !== hiddenBlockedMessage)) && (
+        <div role="alert" className="fq-toast">
           {error || blockedMessage}
-        </button>
+        </div>
       )}
       {drawToast && (
         <div className="fq-toast" role="status">{drawToast}</div>

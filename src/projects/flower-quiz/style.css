@@ -649,6 +649,7 @@ button.fq-layer:not(.fq-option)::after {
   background: #213c24ee;
   color: white;
   font-size: 15px;
+  pointer-events: none;
 }
 .fq-mask {
   position: fixed;
