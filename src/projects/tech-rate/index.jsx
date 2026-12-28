@@ -4,6 +4,7 @@ import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { clearDraft, post, restoredDraft, tabProgress, useDraft } from './progress'
 import './style.css'
 
+const teams = ['检修班', '保护班', '高压班', '油化班', '工程队']
 const roleLabels = { leader: '工作负责人', foreman: '班组长' }
 
 function Helmet() {
@@ -28,20 +29,25 @@ function Helmet() {
   </svg>
 }
 
-function Entry({ onEnter, busy, error }) {
+function Entry({ onEnter, busy, error, needsTeam }) {
   const [code, setCode] = useState('')
-  return <form className="tr-entry" onSubmit={event => { event.preventDefault(); onEnter(code) }}>
+  const [team, setTeam] = useState('')
+  return <form className="tr-entry" onSubmit={event => { event.preventDefault(); onEnter(code, team) }}>
     <Helmet />
     <h1>外聘技工等级评价</h1>
     <p>匿名评价 · 无需填写个人信息</p>
     <div className="tr-login">
-      <label htmlFor="tr-code">评价身份码</label>
+      {!needsTeam && <><label htmlFor="tr-code">评价身份码</label>
       <input id="tr-code" inputMode="numeric" autoComplete="off" placeholder="请输入 8 位身份码" value={code}
-        onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, 8))} />
+        onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, 8))} /></>}
+      <label htmlFor="tr-team">评价人所在班组</label>
+      <select id="tr-team" value={team} onChange={event => setTeam(event.target.value)} required>
+        <option value="">请选择班组</option>{teams.map(value => <option key={value} value={value}>{value}</option>)}
+      </select>
       <div role="alert">{error}</div>
-      <button className="tr-main" disabled={code.length !== 8 || busy}>{busy ? '验证中…' : '进入评价'}</button>
+      <button className="tr-main" disabled={(!needsTeam && code.length !== 8) || !team || busy}>{busy ? '验证中…' : '进入评价'}</button>
     </div>
-    <small>请向活动组织者获取对应身份码</small>
+    {!needsTeam && <small>请向活动组织者获取对应身份码</small>}
   </form>
 }
 
@@ -59,6 +65,7 @@ export default function TechRate({ routeParams }) {
 }
 
 function Evaluation({ path, reauth }) {
+  const [needsTeam, setNeedsTeam] = useState(false)
   const [session, setSession] = useState(null)
   const [page, setPage] = useState('entry')
   const [selected, setSelected] = useState([])
@@ -124,7 +131,8 @@ function Evaluation({ path, reauth }) {
     request(path + '/bound', { cache: 'no-store' })
       .then(data => {
         if (!live) return
-        if (data.bound) restore(data)
+        if (data.needsTeam) { setNeedsTeam(true); setBusy(false) }
+        else if (data.bound) restore(data)
         else setBusy(false)
       })
       .catch(e => {
@@ -135,12 +143,13 @@ function Evaluation({ path, reauth }) {
     return () => { live = false }
   }, [path, expired, restore])
 
-  async function enter(code) {
+  async function enter(code, team) {
     if (busy) return
     setBusy(true)
     setError('')
     try {
-      restore(await post(path, 'enter', { code }))
+      restore(await post(path, needsTeam ? 'team' : 'enter', { code, team }))
+      setNeedsTeam(false)
     } catch (e) {
       if (e.status === 401) expired(e)
       else setError(e.status ? e.message : '连接失败，请重试')
@@ -215,9 +224,9 @@ function Evaluation({ path, reauth }) {
 
   return <main className="tr-page">
     <section className={'tr-shell tr-' + page + '-page'}>
-      {page === 'entry' ? <Entry onEnter={enter} busy={busy} error={error} />
+      {page === 'entry' ? <Entry onEnter={enter} busy={busy} error={error} needsTeam={needsTeam} />
         : page === 'done' ? <>
-          <header><strong>外聘技工等级评价</strong><span>{roleLabels[role]}</span></header>
+          <header><strong>外聘技工等级评价</strong><span>{roleLabels[role]}（{session?.team}）</span></header>
           <h1>评价已提交</h1>
           <p>本次已逐人提交 {receipts.length} 位技工的评分</p>
           <div className="tr-names">
@@ -229,7 +238,7 @@ function Evaluation({ path, reauth }) {
           </footer>
         </>
           : <>
-            <header><strong aria-live="polite">{lastSubmitted ? lastSubmitted.worker + '已提交' : status || '外聘技工等级评价'}</strong><span>{roleLabels[role]}</span></header>
+            <header><strong aria-live="polite">{lastSubmitted ? lastSubmitted.worker + '已提交' : status || '外聘技工等级评价'}</strong><span>{roleLabels[role]}（{session?.team}）</span></header>
             {page === 'select' && <>
               <div className="tr-heading"><h1>选择技工</h1>
                 <button disabled={busy} onClick={() => { flushDraft(); window.location.reload() }}>刷新</button>

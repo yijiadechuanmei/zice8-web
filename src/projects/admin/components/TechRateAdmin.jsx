@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Card, Col, Drawer, Flex, Row, Select, Space, Spin, Statistic, Table, Tag, Typography, message } from 'antd'
+import { Alert, Button, Card, Col, Drawer, Flex, Modal, Row, Select, Space, Spin, Statistic, Table, Tag, Typography, message } from 'antd'
 import { adminRequest } from '../api'
 
 const labels = { leader: '工作负责人', foreman: '班组长' }
@@ -31,12 +31,12 @@ async function exportResults(data) {
     const averages = sheet(labels[role] + '分项均分', ['技工', '评价次数', ...questions.map(q => q.text), '平均分'],
       data.rows.map(r => [r.worker, r[role].count, ...r[role].items, r[role].average]))
     for (let i = 3; i <= questions.length + 3; i++) averages.getColumn(i).numFmt = '0.00'
-    const records = sheet(labels[role] + '明细', ['技工', '提交时间（北京时间）', '总分', ...questions.flatMap(q => [q.text, q.short + '得分'])],
-      data.details.filter(r => r.role === role).map(r => [r.worker, date(r.createdAt), r.total,
+    const records = sheet(labels[role] + '明细', ['技工', '评价人身份（班组）', '提交时间（北京时间）', '总分', ...questions.flatMap(q => [q.text, q.short + '得分'])],
+      data.details.filter(r => r.role === role).map(r => [r.worker, labels[r.role] + '（' + (r.team || '未记录') + '）', date(r.createdAt), r.total,
         ...questions.flatMap((q, i) => [standard(q, r.scores[i]), r.scores[i]])]))
     questions.forEach((_, i) => {
-      records.getColumn(4 + i * 2).width = 42
-      records.getColumn(4 + i * 2).alignment = { wrapText: true }
+      records.getColumn(5 + i * 2).width = 42
+      records.getColumn(5 + i * 2).alignment = { wrapText: true }
     })
     records.eachRow((row, i) => { if (i > 1) row.height = 54 })
   }
@@ -66,7 +66,7 @@ function DetailTable({ data, worker }) {
       </Flex> }}
       columns={[
         { title: '技工', dataIndex: 'worker' },
-        { title: '评价身份', dataIndex: 'role', render: role => labels[role] },
+        { title: '评价身份', dataIndex: 'role', render: (role, row) => labels[role] + '（' + (row.team || '未记录') + '）' },
         { title: '总分', dataIndex: 'total' },
         { title: '提交时间（北京时间）', dataIndex: 'createdAt', render: date },
       ]} />
@@ -153,7 +153,12 @@ export default function TechRateAdmin({ activity, view }) {
   return <Flex vertical gap={16}>
     <Flex justify="space-between" align="center" wrap gap={10}>
       <Typography.Title level={4} style={{ margin: 0 }}>{({ overview: '技工评分汇总', dashboard: '各项平均分', data: '匿名评价明细' })[view]}</Typography.Title>
-      <Space><Tag color="green">提交后自动更新</Tag><Button onClick={reload}>刷新</Button><Button type="primary" loading={exporting} onClick={async () => {
+      <Space><Button danger onClick={() => Modal.confirm({
+        title: '清空所有评价数据？',
+        content: '将删除本活动全部评分、草稿及已评价状态，无法恢复。微信身份和班组绑定会保留。',
+        okText: '确认清空', okButtonProps: { danger: true }, cancelText: '取消',
+        onOk: async () => { await adminRequest(path + '/clear', { method: 'POST' }); message.success('评价数据已清空'); reload() },
+      })}>清空所有评价数据</Button><Tag color="green">提交后自动更新</Tag><Button onClick={reload}>刷新</Button><Button type="primary" loading={exporting} onClick={async () => {
         setExporting(true)
         try { await exportResults(await adminRequest(path, { cache: 'no-store' })) } catch { message.error('导出失败，请重试') } finally { setExporting(false) }
       }}>导出全部 Excel</Button></Space>
