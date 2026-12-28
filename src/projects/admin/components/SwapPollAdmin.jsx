@@ -3,6 +3,7 @@ import { Button, Input, Modal, Space, Table, Tag, message } from 'antd'
 import { adminRequest } from '../api'
 
 const labels = {
+  pending: '待验证',
   ready: '待领取',
   locked: '办理中',
   paid: '已发放',

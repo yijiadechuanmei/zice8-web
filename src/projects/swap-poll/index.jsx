@@ -1,3 +1,4 @@
+import PhoneCheck from './PhoneCheck'
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../../shared/api/request'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
@@ -8,6 +9,7 @@ import './style.css'
 
 const phones = ['19882617696', '19882617697']
 const statusText = {
+  pending: '待验证',
   ready: '待领取',
   locked: '客服办理中',
   paid: '已发放',
@@ -128,7 +130,12 @@ export default function SwapPoll({ routeParams }) {
         </header>
         {record ? (
           <section
-            className={'sp-result' + (record.state === 'ready' && config?.mobileConfig?.groupQrUrl ? ' sp-result-group' : '')}
+            className={
+              'sp-result' +
+              (record.state === 'ready' && config?.mobileConfig?.groupQrUrl
+                ? ' sp-result-group'
+                : '')
+            }
           >
             <div className="sp-result-content">
               <div className="sp-result-hero">
@@ -143,12 +150,21 @@ export default function SwapPoll({ routeParams }) {
                   <p>问卷已完成</p>
                 </div>
               </div>
-              {record.code ? (
+              {record.code || record.state === 'pending' ? (
                 <div className="sp-reward">
-                  <img className="sp-reward-art" src={rewardTicket} alt="" aria-hidden="true" />
+                  <img
+                    className="sp-reward-art"
+                    src={rewardTicket}
+                    alt=""
+                    aria-hidden="true"
+                  />
                   <div className="sp-reward-head">
                     <span>问卷完成奖励</span>
-                    <b className={'sp-reward-state sp-reward-state-' + record.state}>
+                    <b
+                      className={
+                        'sp-reward-state sp-reward-state-' + record.state
+                      }
+                    >
                       {statusText[record.state]}
                     </b>
                   </div>
@@ -160,16 +176,29 @@ export default function SwapPoll({ routeParams }) {
                       <small>客服核销后发放</small>
                     </div>
                   </div>
-                  <div className="sp-claim-code">
-                    <span>专属领取码</span>
-                    <output>{record.code}</output>
-                  </div>
+                  {record.state === 'pending' ? (
+                    <PhoneCheck
+                      path={path}
+                      onDone={(record) => setData((d) => ({ ...d, record }))}
+                    />
+                  ) : (
+                    <div className="sp-claim-code">
+                      <span>专属领取码</span>
+                      <output>{record.code}</output>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="sp-result-full">
                   <strong>奖励名额已满</strong>
-                  <p>前 100 份奖励资格已发完，你的问卷已成功提交。</p>
+                  <p>100 份现金奖励名额已用完，你的问卷已成功提交。</p>
                 </div>
+              )}
+              {record.state === 'pending' && (
+                <p className="sp-result-note">
+                  问卷已保存。前 100
+                  名完成手机验证的车主可获得领取码，每个微信和手机号各限一次。
+                </p>
               )}
               {record.state === 'ready' && (
                 <div className="sp-ready-instructions">
@@ -256,7 +285,7 @@ export default function SwapPoll({ routeParams }) {
                 <p>
                   {data?.remaining === 0
                     ? '奖励名额已满，仍可提交问卷'
-                    : '前 100 份有效问卷可领 10 元，每个微信限一次'}
+                    : '前 100 名完成手机验证可领 10 元，微信和手机号各限一次'}
                 </p>
                 {error ? (
                   <button onClick={() => window.location.reload()}>

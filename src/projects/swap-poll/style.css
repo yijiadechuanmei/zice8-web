@@ -820,3 +820,71 @@
     transition: none !important;
   }
 }
+.sp-phone {
+  margin: auto;
+  width: min(92vw, 390px);
+  padding: 20px;
+  border: 0;
+  border-radius: 18px;
+  color: #202327;
+  background: white;
+}
+.sp-phone::backdrop {
+  background: #11182099;
+}
+.sp-phone h2 {
+  font-size: 21px;
+  font-weight: 700;
+}
+.sp-phone p {
+  font-size: 12px;
+  color: #616874;
+  margin: 8px 0 14px;
+}
+.sp-phone p[role] {
+  min-height: 18px;
+  color: #b34414;
+}
+.sp-phone div {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sp-phone input {
+  width: 100%;
+  min-width: 0;
+  background: #f4f5f6;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 16px;
+}
+.sp-phone div button {
+  flex: none;
+  width: 106px;
+  color: #bb4615;
+  font-size: 14px;
+}
+.sp-phone button:disabled {
+  color: #78828c;
+}
+.sp-phone .sp-close {
+  float: right;
+  font-size: 24px;
+  width: 32px;
+  line-height: 28px;
+}
+.sp-phone .sp-verify,
+.sp-reward .sp-verify {
+  width: 100%;
+  background: #202327;
+  border-radius: 8px;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  height: 42px;
+  flex: none;
+}
+.sp-reward .sp-verify {
+  margin-bottom: 8px;
+  height: 36px;
+}
