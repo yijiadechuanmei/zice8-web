@@ -47,7 +47,7 @@ export function useDraft(path, session, { selected, answers, page, person, index
     const draft = {
       revision: ++revision.current,
       ratings: selected.map(worker => ({ worker, scores: answers[worker] || [] })),
-      page, person: page === 'select' || page === 'review' ? 0 : person, index, editing,
+      page, person: page === 'select' ? 0 : person, index, editing,
     }
     let cached = false
     try {
@@ -88,6 +88,7 @@ export function useDraft(path, session, { selected, answers, page, person, index
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
       live = false
+      clearTimeout(showSaving)
       pending.current = null
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', onVisibility)
@@ -98,5 +99,5 @@ export function useDraft(path, session, { selected, answers, page, person, index
     revision.current = value
     setStatus(resumed ? '已恢复进度' : '')
   }, [])
-  return { status, reset, flushDraft: () => pending.current?.() }
+  return { status, reset, nextRevision: () => revision.current + 1, flushDraft: () => pending.current?.() }
 }

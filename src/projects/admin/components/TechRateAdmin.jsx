@@ -51,7 +51,7 @@ async function exportResults(data) {
 function DetailTable({ data, worker }) {
   const [role, setRole] = useState()
   const [name, setName] = useState(worker)
-  const rows = data.details.map((r, key) => ({ ...r, key })).filter(r => (!name || r.worker === name) && (!role || r.role === role))
+  const rows = data.details.map((r, i) => ({ ...r, key: data.details.length - i })).filter(r => (!name || r.worker === name) && (!role || r.role === role))
   return <Flex vertical gap={14}>
     <Space wrap>
       {!worker && <Select style={{ width: 150 }} allowClear placeholder="全部技工" options={data.rows.map(r => ({ value: r.worker, label: r.worker }))} onChange={setName} />}
@@ -95,29 +95,47 @@ export default function TechRateAdmin({ activity, view }) {
   const [worker, setWorker] = useState()
   const [version, refresh] = useState(0)
   const [exporting, setExporting] = useState(false)
+  const path = '/admin/tech-rate/' + encodeURIComponent(activity.activityKey)
   useEffect(() => {
-    let live = true
-    let loading = false
-    async function load() {
-      if (loading) return
-      loading = true
+    let controller
+    let retry
+    async function watch(signal) {
+      const options = { cache: 'no-store', signal }
       try {
-        const result = await adminRequest('/admin/tech-rate/' + encodeURIComponent(activity.activityKey), { cache: 'no-store' })
-        if (live) { setData(result); setError('') }
+        while (!signal.aborted) {
+          const result = await adminRequest(path, options)
+          if (signal.aborted) return
+          setData(result)
+          setError('')
+          // 长轮询只传递变更通知，评分提交后重新读取汇总和明细。
+          while (!signal.aborted) {
+            const update = await adminRequest(path + '/changes?since=' + result.submissions, options)
+            if (update.changed) break
+          }
+        }
       } catch (e) {
-        if (live) setError(e.message)
-      } finally { loading = false }
+        if (signal.aborted) return
+        setError(e.message)
+        if (e.status !== 401 && e.status !== 403) retry = setTimeout(reconnect, 3000)
+      }
     }
-    function refreshVisible() { if (!document.hidden) load() }
-    load()
-    const timer = setInterval(refreshVisible, 30000)
-    document.addEventListener('visibilitychange', refreshVisible)
+    function stop() {
+      clearTimeout(retry)
+      controller?.abort()
+    }
+    function reconnect() {
+      stop()
+      if (document.hidden) return
+      controller = new AbortController()
+      watch(controller.signal)
+    }
+    reconnect()
+    document.addEventListener('visibilitychange', reconnect)
     return () => {
-      live = false
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', refreshVisible)
+      stop()
+      document.removeEventListener('visibilitychange', reconnect)
     }
-  }, [activity.activityKey, version])
+  }, [path, version])
   const reload = () => { setError(''); setData(null); refresh(n => n + 1) }
   if (error) return <Alert type="error" title={error} action={<Button onClick={reload}>重试</Button>} />
   if (!data) return <Spin />
@@ -135,9 +153,9 @@ export default function TechRateAdmin({ activity, view }) {
   return <Flex vertical gap={16}>
     <Flex justify="space-between" align="center" wrap gap={10}>
       <Typography.Title level={4} style={{ margin: 0 }}>{({ overview: '技工评分汇总', dashboard: '各项平均分', data: '匿名评价明细' })[view]}</Typography.Title>
-      <Space><Button onClick={reload}>刷新</Button><Button type="primary" loading={exporting} onClick={async () => {
+      <Space><Tag color="green">提交后自动更新</Tag><Button onClick={reload}>刷新</Button><Button type="primary" loading={exporting} onClick={async () => {
         setExporting(true)
-        try { await exportResults(data) } catch { message.error('导出失败，请重试') } finally { setExporting(false) }
+        try { await exportResults(await adminRequest(path, { cache: 'no-store' })) } catch { message.error('导出失败，请重试') } finally { setExporting(false) }
       }}>导出全部 Excel</Button></Space>
     </Flex>
     {view === 'overview' && <>

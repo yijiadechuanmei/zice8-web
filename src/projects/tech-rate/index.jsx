@@ -62,6 +62,7 @@ function Evaluation({ path, reauth }) {
   const [page, setPage] = useState('entry')
   const [selected, setSelected] = useState([])
   const [answers, setAnswers] = useState({})
+  const [receipts, setReceipts] = useState([])
   const [person, setPerson] = useState(0)
   const [index, setIndex] = useState(0)
   const [busy, setBusy] = useState(() => Boolean(tabProgress(path)))
@@ -76,13 +77,13 @@ function Evaluation({ path, reauth }) {
   const name = selected[person]
   const question = questions[index]
   const max = questions.reduce((sum, q) => sum + Math.max(...q.options.map(o => o.score)), 0)
-  const complete = worker => questions.every((_, i) => answers[worker]?.[i] !== undefined)
-  const pending = selected.findIndex(worker => !complete(worker))
-  const reviewing = page === 'review'
+  const remaining = selected.filter(worker => worker !== name)
+  const lastSubmitted = page === 'rate' && index === 0 && !editing && receipts.at(-1)
 
   const exit = useCallback((reason = '') => {
     clearTimeout(timer.current)
     tabProgress(path, null)
+    setReceipts([])
     setSelected([])
     setSession(null)
     setAnswers({})
@@ -96,7 +97,7 @@ function Evaluation({ path, reauth }) {
     else exit('请重新输入身份码恢复进度')
   }, [exit, reauth])
 
-  const { status, reset, flushDraft } = useDraft(path, session, { selected, answers, page, person, index, editing, submitting: busy && reviewing }, expired)
+  const { status, reset, nextRevision, flushDraft } = useDraft(path, session, { selected, answers, page, person, index, editing, submitting: busy && page === 'summary' }, expired)
 
   const restore = useCallback(data => {
     if (!data.progressId || !Array.isArray(data.completed)) throw new Error('未取得评价状态')
@@ -108,10 +109,11 @@ function Evaluation({ path, reauth }) {
     setSession(data)
     setSelected(ratings.map(r => r.worker))
     setAnswers(Object.fromEntries(ratings.map(r => [r.worker, r.scores])))
-    setPerson(changed ? 0 : draft?.person || 0)
+    setReceipts([])
+    setPerson(changed || draft?.page === 'review' ? 0 : draft?.person || 0)
     setIndex(draft?.index || 0)
     setEditing(draft?.editing || false)
-    setPage(changed ? 'select' : draft?.page || 'select')
+    setPage(changed ? 'select' : draft?.page === 'review' ? 'summary' : draft?.page || 'select')
     setBusy(false)
     setError('')
   }, [path, reset])
@@ -160,23 +162,38 @@ function Evaluation({ path, reauth }) {
   }
 
   async function submit() {
-    if (busy || pending >= 0) return
+    if (busy || answers[name]?.length !== questions.length) return
     setBusy(true)
     setError('')
+    const ratings = [{ worker: name, scores: answers[name] }]
+    const nextScores = answers[remaining[0]] || []
+    const next = {
+      revision: nextRevision(),
+      ratings: remaining.map(worker => ({ worker, scores: answers[worker] || [] })),
+      page: !remaining.length ? 'select' : nextScores.length === questions.length ? 'summary' : 'rate',
+      person: 0, index: nextScores.length % questions.length, editing: false,
+    }
     try {
-      const ratings = selected.map(worker => ({ worker, scores: answers[worker] }))
-      const result = await post(path, 'submit', { ratings }, session.progressId)
-      if (result.count !== ratings.length || !result.createdAt) throw new Error('未确认提交')
+      const result = await post(path, 'submit', { ratings, next }, session.progressId)
+      if (result.count !== 1 || !result.createdAt || result.revision !== next.revision) throw new Error('未确认提交')
       clearDraft(session)
-      setSession({ ...session, completed: [...session.completed, ...ratings.map(r => ({
-        worker: r.worker, total: total(r.scores), role,
-      }))] })
-      setPage('done')
+      const receipt = { worker: name, total: total(answers[name]), role }
+      setReceipts([...receipts, receipt])
+      setSession({ ...session, revision: result.revision, completed: [...session.completed, receipt] })
+      reset(result.revision, false)
+      setSelected(remaining)
+      setPerson(0)
+      setIndex(next.index)
+      setEditing(false)
+      setPage(remaining.length ? next.page : 'done')
     } catch (e) {
       if (e.status === 409) {
         try {
-          restore(await post(path, 'state', {}, session.progressId))
-          setError('已移除重复评价，请核对其余技工')
+          const state = await post(path, 'state', {}, session.progressId)
+          clearDraft(session)
+          restore(state)
+          setPage('select')
+          setError('进度已更新，请核对剩余名单')
         } catch { exit('请重新进入查看已评名单') }
       } else if (e.status === 401 || e.status === 403) expired(e)
       else setError(e.status ? e.message : '提交未确认，请重试，评分已保留')
@@ -195,9 +212,9 @@ function Evaluation({ path, reauth }) {
         : page === 'done' ? <>
           <header><strong>外聘技工等级评价</strong><span>{roleLabels[role]}</span></header>
           <h1>评价已提交</h1>
-          <p>已记录 {selected.length} 位技工的评分，无需重复提交</p>
+          <p>本次已逐人提交 {receipts.length} 位技工的评分</p>
           <div className="tr-names">
-            {selected.map(worker => <div className="tr-receipt" key={worker}>{worker}<small>{total(answers[worker])} 分</small></div>)}
+            {receipts.map(row => <div className="tr-receipt" key={row.worker}>{row.worker}<small>{row.total} 分</small></div>)}
           </div>
           <footer>
             <button disabled={busy} onClick={() => exit()}>返回首页</button>
@@ -205,40 +222,37 @@ function Evaluation({ path, reauth }) {
           </footer>
         </>
           : <>
-            <header><strong aria-live="polite">{status || '外聘技工等级评价'}</strong><span>{roleLabels[role]}</span></header>
-            {(page === 'select' || reviewing) && <>
-              <div className="tr-heading"><h1>{reviewing ? '确认评价' : '选择技工'}</h1>
-                <button disabled={busy} onClick={reviewing ? () => setPage('select') : () => { flushDraft(); exit() }}>{reviewing ? '调整名单' : '退出'}</button>
+            <header><strong aria-live="polite">{lastSubmitted ? lastSubmitted.worker + '已提交' : status || '外聘技工等级评价'}</strong><span>{roleLabels[role]}</span></header>
+            {page === 'select' && <>
+              <div className="tr-heading"><h1>选择技工</h1>
+                <button disabled={busy} onClick={() => { flushDraft(); exit() }}>退出</button>
               </div>
               <div className="tr-line">
-                <p>{reviewing ? '点击姓名可查看和修改评分' : '每位技工限评一次，可分批提交'}</p>
-                {!reviewing && available.length > 0 && <button onClick={() => setSelected(selected.length === available.length ? [] :
+                <p>按选择顺序逐人提交，每人限评一次</p>
+                {available.length > 0 && <button onClick={() => setSelected(selected.length === available.length ? [] :
                   [...selected, ...available.filter(w => !selected.includes(w))])}>{selected.length === available.length ? '清空' : '全选'}</button>}
               </div>
               <div className="tr-names">
-                {(reviewing ? selected : workers).map(worker => {
+                {workers.map(worker => {
                   const done = completed.get(worker)
                   if (done) return <button key={worker} disabled className="tr-rated">{worker}<small>已评 {done.total}/{done.role === 'leader' ? 30 : 15}</small></button>
                   const order = selected.indexOf(worker)
-                  return <button key={worker} disabled={busy} aria-pressed={reviewing ? undefined : order >= 0}
-                    onClick={() => reviewing ? openWorker(order) : setSelected(order >= 0
+                  return <button key={worker} disabled={busy} aria-pressed={order >= 0}
+                    onClick={() => setSelected(order >= 0
                       ? selected.filter(w => w !== worker) : [...selected, worker])}>
-                    {worker}{reviewing ? <small>{total(answers[worker])} 分</small> : order >= 0 && <i>{order + 1}</i>}
+                    {worker}{order >= 0 && <i>{order + 1}</i>}
                   </button>
                 })}
               </div>
               <footer>
                 {error && <div role="alert">{error}</div>}
-                {reviewing ? <>
-                  <p>共 {selected.length} 人 · 每人满分 {max} 分 · 提交后不可修改</p>
-                  <button className="tr-main" disabled={busy} onClick={submit}>{busy ? '提交中…' : '确认匿名提交'}</button>
-                </> : <button className="tr-main" disabled={!selected.length} onClick={() => pending < 0 ? setPage('review') : openWorker(pending)}>
-                  {!available.length ? '已完成全部评价' : selected.length && pending < 0 ? '核对评分' : '开始评价'}{selected.length > 0 && '（' + selected.length + ' 人）'}
-                </button>}
+                <button className="tr-main" disabled={!selected.length} onClick={() => { setError(''); openWorker(0) }}>
+                  {!available.length ? '已完成全部评价' : '开始评价'}{selected.length > 0 && '（' + selected.length + ' 人）'}
+                </button>
               </footer>
             </>}
             {(page === 'rate' || page === 'summary') && <>
-              <div className="tr-heading"><h1>{name}</h1><span>第 {person + 1} / {selected.length} 人</span></div>
+              <div className="tr-heading"><h1>{name}</h1><span>第 {receipts.length + 1} / {receipts.length + selected.length} 人</span></div>
               {page === 'rate' ? <>
                 <div className="tr-steps">{questions.map((q, i) => <span key={q.id} className={i === index ? 'current' : answers[name]?.[i] !== undefined ? 'filled' : ''} />)}</div>
                 <div className="tr-count">第 {index + 1} / {questions.length} 项</div>
@@ -255,13 +269,14 @@ function Evaluation({ path, reauth }) {
               </> : <>
                 <div className="tr-line tr-score"><p>点击项目可修改</p><span><b>{total(answers[name])}</b> / {max} 分</span></div>
                 <div className="tr-breakdown">
-                  {questions.map((q, i) => <button key={q.id} onClick={() => { setEditing(true); setIndex(i); setPage('rate') }}>
+                  {questions.map((q, i) => <button key={q.id} disabled={busy} onClick={() => { setError(''); setEditing(true); setIndex(i); setPage('rate') }}>
                     {q.short.replace(/^\d+ /, '')}<b>{answers[name][i]} 分</b></button>)}
                 </div>
                 <footer>
-                  {pending >= 0 && <button className="tr-back" onClick={() => setPage('select')}>调整名单</button>}
-                  <button className="tr-main" onClick={() => pending < 0 ? setPage('review') : openWorker(pending)}>
-                    {pending < 0 ? '核对全部评价' : '下一位 · ' + selected[pending]}</button>
+                  <button className="tr-back" disabled={busy} onClick={() => { setError(''); setPage('select') }}>调整名单</button>
+                  {error ? <div role="alert">{error}</div> : <p>仅提交{name}的评分，提交后不可修改</p>}
+                  <button className="tr-main" disabled={busy} onClick={submit}>
+                    {busy ? '提交中…' : remaining.length ? '提交并评价下一位 · ' + remaining[0] : '确认提交并完成'}</button>
                 </footer>
               </>}
             </>}
