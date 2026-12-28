@@ -151,3 +151,6 @@
   .tr-names { grid-template-columns: repeat(4, minmax(0,1fr)); }
   .tr-options:has(button:nth-child(5)) { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
+.tr-names .tr-rated { background: #e6eeeb; color: #526763; font-size: 14px; line-height: 1.3; cursor: default; }
+.tr-names .tr-rated small { margin-top: 2px; font-size: 12px; }
+.tr-done-page footer { width: 100%; }

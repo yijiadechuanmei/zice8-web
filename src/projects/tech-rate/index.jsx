@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { browserKey, clearDraft, post, restoredDraft, tabToken, useDraft } from './progress'
+import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
+import { clearDraft, post, restoredDraft, tabProgress, useDraft } from './progress'
 import './style.css'
 
 const roleLabels = { leader: '工作负责人', foreman: '班组长' }
@@ -45,21 +46,33 @@ function Entry({ onEnter, busy, error }) {
 
 const total = scores => scores.reduce((sum, value) => sum + value, 0)
 
+const wechatConfig = { accessMode: 'wechat_required', oauthScope: 'snsapi_base', requireUserinfo: false }
+
 export default function TechRate({ routeParams }) {
-  const path = '/tech-rate/' + encodeURIComponent(routeParams.activityKey)
+  const { activityKey } = routeParams
+  const { authReady, blockedMessage, reauth } = useWechatAuth(activityKey, wechatConfig, {
+    blockSnapshotUser: true, compactOAuthRedirect: true,
+  })
+  if (!authReady) return <main className="tr-page"><p>{blockedMessage || '正在验证微信身份…'}</p></main>
+  return <Evaluation key={activityKey} path={'/tech-rate/' + encodeURIComponent(activityKey)} reauth={reauth} />
+}
+
+function Evaluation({ path, reauth }) {
   const [session, setSession] = useState(null)
   const [page, setPage] = useState('entry')
   const [selected, setSelected] = useState([])
   const [answers, setAnswers] = useState({})
   const [person, setPerson] = useState(0)
   const [index, setIndex] = useState(0)
-  const [busy, setBusy] = useState(() => Boolean(tabToken(path)))
+  const [busy, setBusy] = useState(() => Boolean(tabProgress(path)))
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(false)
   const timer = useRef()
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const { workers = [], role, questions = [] } = session || {}
+  const completed = new Map(session?.completed.map(row => [row.worker, row]))
+  const available = workers.filter(worker => !completed.has(worker))
   const name = selected[person]
   const question = questions[index]
   const max = questions.reduce((sum, q) => sum + Math.max(...q.options.map(o => o.score)), 0)
@@ -69,7 +82,7 @@ export default function TechRate({ routeParams }) {
 
   const exit = useCallback((reason = '') => {
     clearTimeout(timer.current)
-    tabToken(path, null)
+    tabProgress(path, null)
     setSelected([])
     setSession(null)
     setAnswers({})
@@ -78,43 +91,50 @@ export default function TechRate({ routeParams }) {
     setPage('entry')
   }, [path])
 
-  const { status, reset } = useDraft(path, session, { selected, answers, page, person, index, editing, submitting: busy && reviewing }, exit)
+  const expired = useCallback(e => {
+    if (e.status === 401) reauth('tech-rate-session')
+    else exit('请重新输入身份码恢复进度')
+  }, [exit, reauth])
+
+  const { status, reset, flushDraft } = useDraft(path, session, { selected, answers, page, person, index, editing, submitting: busy && reviewing }, expired)
 
   const restore = useCallback(data => {
-    if (!data.token || !data.progressId) throw new Error('未取得评价状态')
+    if (!data.progressId || !Array.isArray(data.completed)) throw new Error('未取得评价状态')
     const draft = restoredDraft(data)
-    const ratings = data.receipt?.ratings || draft?.ratings || []
-    tabToken(path, data.token)
-    reset(draft?.revision || data.revision)
+    const ratings = (draft?.ratings || []).filter(r => !data.completed.some(done => done.worker === r.worker))
+    const changed = ratings.length !== (draft?.ratings.length || 0)
+    tabProgress(path, data.progressId)
+    reset(draft?.revision || data.revision, ratings.length > 0)
     setSession(data)
     setSelected(ratings.map(r => r.worker))
     setAnswers(Object.fromEntries(ratings.map(r => [r.worker, r.scores])))
-    setPerson(draft?.person || 0)
+    setPerson(changed ? 0 : draft?.person || 0)
     setIndex(draft?.index || 0)
     setEditing(draft?.editing || false)
-    setPage(data.receipt ? 'done' : draft?.page || 'select')
+    setPage(changed ? 'select' : draft?.page || 'select')
     setBusy(false)
     setError('')
   }, [path, reset])
 
   useEffect(() => {
-    const token = tabToken(path)
-    if (!token) return
+    const progressId = tabProgress(path)
+    if (!progressId) return
     let live = true
-    post(path, 'state', {}, token)
+    post(path, 'state', {}, progressId)
       .then(data => { if (live) restore(data) })
-      .catch(() => { if (live) exit('请重新输入身份码恢复进度') })
+      .catch(e => { if (live) expired(e) })
     return () => { live = false }
-  }, [path, exit, restore])
+  }, [path, expired, restore])
 
   async function enter(code) {
     if (busy) return
     setBusy(true)
     setError('')
     try {
-      restore(await post(path, 'enter', { code, browserKey: browserKey(path) }))
+      restore(await post(path, 'enter', { code }))
     } catch (e) {
-      setError(e.status ? e.message : '连接失败，请重试')
+      if (e.status === 401) expired(e)
+      else setError(e.status ? e.message : '连接失败，请重试')
     } finally { setBusy(false) }
   }
 
@@ -145,14 +165,28 @@ export default function TechRate({ routeParams }) {
     setError('')
     try {
       const ratings = selected.map(worker => ({ worker, scores: answers[worker] }))
-      const result = await post(path, 'submit', { ratings }, session.token)
+      const result = await post(path, 'submit', { ratings }, session.progressId)
       if (result.count !== ratings.length || !result.createdAt) throw new Error('未确认提交')
       clearDraft(session)
+      setSession({ ...session, completed: [...session.completed, ...ratings.map(r => ({
+        worker: r.worker, total: total(r.scores), role,
+      }))] })
       setPage('done')
     } catch (e) {
-      if (e.status === 401 || e.status === 409) exit(e.message)
+      if (e.status === 409) {
+        try {
+          restore(await post(path, 'state', {}, session.progressId))
+          setError('已移除重复评价，请核对其余技工')
+        } catch { exit('请重新进入查看已评名单') }
+      } else if (e.status === 401 || e.status === 403) expired(e)
       else setError(e.status ? e.message : '提交未确认，请重试，评分已保留')
     } finally { setBusy(false) }
+  }
+
+  async function continueRating() {
+    setBusy(true)
+    try { restore(await post(path, 'state', {}, session.progressId)) }
+    catch (e) { expired(e) }
   }
 
   return <main className="tr-page">
@@ -165,21 +199,26 @@ export default function TechRate({ routeParams }) {
           <div className="tr-names">
             {selected.map(worker => <div className="tr-receipt" key={worker}>{worker}<small>{total(answers[worker])} 分</small></div>)}
           </div>
-          <footer><button className="tr-main" onClick={() => exit()}>返回首页</button></footer>
+          <footer>
+            <button disabled={busy} onClick={() => exit()}>返回首页</button>
+            {available.length > 0 && <button className="tr-main" disabled={busy} onClick={continueRating}>继续评价其他技工</button>}
+          </footer>
         </>
           : <>
             <header><strong aria-live="polite">{status || '外聘技工等级评价'}</strong><span>{roleLabels[role]}</span></header>
             {(page === 'select' || reviewing) && <>
               <div className="tr-heading"><h1>{reviewing ? '确认评价' : '选择技工'}</h1>
-                <button disabled={busy} onClick={reviewing ? () => setPage('select') : () => exit()}>{reviewing ? '调整名单' : '退出'}</button>
+                <button disabled={busy} onClick={reviewing ? () => setPage('select') : () => { flushDraft(); exit() }}>{reviewing ? '调整名单' : '退出'}</button>
               </div>
               <div className="tr-line">
-                <p>{reviewing ? '点击姓名可查看和修改评分' : '请选齐技工，每个身份仅提交一次'}</p>
-                {!reviewing && <button onClick={() => setSelected(selected.length === workers.length ? [] :
-                  [...selected, ...workers.filter(w => !selected.includes(w))])}>{selected.length === workers.length ? '清空' : '全选'}</button>}
+                <p>{reviewing ? '点击姓名可查看和修改评分' : '每位技工限评一次，可分批提交'}</p>
+                {!reviewing && available.length > 0 && <button onClick={() => setSelected(selected.length === available.length ? [] :
+                  [...selected, ...available.filter(w => !selected.includes(w))])}>{selected.length === available.length ? '清空' : '全选'}</button>}
               </div>
               <div className="tr-names">
                 {(reviewing ? selected : workers).map(worker => {
+                  const done = completed.get(worker)
+                  if (done) return <button key={worker} disabled className="tr-rated">{worker}<small>已评 {done.total}/{done.role === 'leader' ? 30 : 15}</small></button>
                   const order = selected.indexOf(worker)
                   return <button key={worker} disabled={busy} aria-pressed={reviewing ? undefined : order >= 0}
                     onClick={() => reviewing ? openWorker(order) : setSelected(order >= 0
@@ -189,12 +228,12 @@ export default function TechRate({ routeParams }) {
                 })}
               </div>
               <footer>
+                {error && <div role="alert">{error}</div>}
                 {reviewing ? <>
-                  {error && <div role="alert">{error}</div>}
                   <p>共 {selected.length} 人 · 每人满分 {max} 分 · 提交后不可修改</p>
                   <button className="tr-main" disabled={busy} onClick={submit}>{busy ? '提交中…' : '确认匿名提交'}</button>
                 </> : <button className="tr-main" disabled={!selected.length} onClick={() => pending < 0 ? setPage('review') : openWorker(pending)}>
-                  {selected.length && pending < 0 ? '核对评分' : '开始评价'}{selected.length > 0 && '（' + selected.length + ' 人）'}
+                  {!available.length ? '已完成全部评价' : selected.length && pending < 0 ? '核对评分' : '开始评价'}{selected.length > 0 && '（' + selected.length + ' 人）'}
                 </button>}
               </footer>
             </>}
