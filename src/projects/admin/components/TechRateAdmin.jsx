@@ -8,7 +8,7 @@ const fmt = value => value == null ? '—' : value.toFixed(2)
 const date = value => new Date(value).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
 const standard = (question, score) => question.options.find(o => o.score === score)?.label
 const maximum = q => Math.max(...q.options.map(o => o.score))
-const formula = '综合分 =（工作负责人均分 + 班组长均分）÷ 2，满分 22.5 分。两组分别按实际评价次数求平均，缺任一组时暂不计算综合分。'
+const formula = '最终得分 = 工作负责人均分 + 班组长均分，满分 45 分。两组分别按实际评价次数求平均，缺任一组时暂不计算最终得分。'
 
 async function exportResults(data) {
   const { default: ExcelJS } = await import('exceljs')
@@ -23,9 +23,9 @@ async function exportResults(data) {
     page.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columns.length } }
     return page
   }
-  const summary = sheet('技工评分', ['技工', '工作负责人次数', '工作负责人均分 / 30', '班组长次数', '班组长均分 / 15', '均分合计 / 45', '综合分 / 22.5'],
-    data.rows.map(r => [r.worker, r.leader.count, r.leader.average, r.foreman.count, r.foreman.average, r.sum, r.score ?? '待评']))
-  for (const i of [3, 5, 6, 7]) summary.getColumn(i).numFmt = '0.00'
+  const summary = sheet('技工评分', ['技工', '工作负责人次数', '工作负责人均分 / 30', '班组长次数', '班组长均分 / 15', '最终得分 / 45'],
+    data.rows.map(r => [r.worker, r.leader.count, r.leader.average, r.foreman.count, r.foreman.average, r.score ?? '待评']))
+  for (const i of [3, 5, 6]) summary.getColumn(i).numFmt = '0.00'
   for (const role of roles) {
     const questions = data.criteria[role]
     const averages = sheet(labels[role] + '分项均分', ['技工', '评价次数', ...questions.map(q => q.text), '平均分'],
@@ -97,10 +97,26 @@ export default function TechRateAdmin({ activity, view }) {
   const [exporting, setExporting] = useState(false)
   useEffect(() => {
     let live = true
-    adminRequest('/admin/tech-rate/' + encodeURIComponent(activity.activityKey))
-      .then(result => { if (live) setData(result) })
-      .catch(e => { if (live) setError(e.message) })
-    return () => { live = false }
+    let loading = false
+    async function load() {
+      if (loading) return
+      loading = true
+      try {
+        const result = await adminRequest('/admin/tech-rate/' + encodeURIComponent(activity.activityKey), { cache: 'no-store' })
+        if (live) { setData(result); setError('') }
+      } catch (e) {
+        if (live) setError(e.message)
+      } finally { loading = false }
+    }
+    function refreshVisible() { if (!document.hidden) load() }
+    load()
+    const timer = setInterval(refreshVisible, 30000)
+    document.addEventListener('visibilitychange', refreshVisible)
+    return () => {
+      live = false
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshVisible)
+    }
   }, [activity.activityKey, version])
   const reload = () => { setError(''); setData(null); refresh(n => n + 1) }
   if (error) return <Alert type="error" title={error} action={<Button onClick={reload}>重试</Button>} />
@@ -113,8 +129,7 @@ export default function TechRateAdmin({ activity, view }) {
         { title: role === 'leader' ? '均分 / 30' : '均分 / 15', dataIndex: [role, 'average'], render: fmt },
       ],
     })),
-    { title: '均分合计 / 45', dataIndex: 'sum', render: fmt },
-    { title: '综合分 / 22.5', dataIndex: 'score', render: v => v == null ? <Tag>待评</Tag> : <Typography.Text strong type="success">{fmt(v)}</Typography.Text> },
+    { title: '最终得分 / 45', dataIndex: 'score', render: v => v == null ? <Tag>待评</Tag> : <Typography.Text strong type="success">{fmt(v)}</Typography.Text> },
     { title: '操作', render: (_, r) => <Button type="link" size="small" onClick={() => setWorker(r.worker)}>查看明细</Button> },
   ]
   return <Flex vertical gap={16}>

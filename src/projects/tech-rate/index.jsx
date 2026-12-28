@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { request } from '../../shared/api/request'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { browserKey, clearDraft, post, restoredDraft, tabToken, useDraft } from './progress'
 import './style.css'
 
 const roleLabels = { leader: '工作负责人', foreman: '班组长' }
@@ -53,7 +53,7 @@ export default function TechRate({ routeParams }) {
   const [answers, setAnswers] = useState({})
   const [person, setPerson] = useState(0)
   const [index, setIndex] = useState(0)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(() => Boolean(tabToken(path)))
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(false)
   const timer = useRef()
@@ -67,25 +67,55 @@ export default function TechRate({ routeParams }) {
   const pending = selected.findIndex(worker => !complete(worker))
   const reviewing = page === 'review'
 
-  async function enter(code) {
-    setBusy(true)
-    setError('')
-    try {
-      const data = await request(path + '/enter', { method: 'POST', skipAuth: true, body: JSON.stringify({ code }) })
-      setSession(data)
-      setPage('select')
-    } catch (e) {
-      setError(e.status ? e.message : '连接失败，请重试')
-    } finally { setBusy(false) }
-  }
-
-  function exit() {
-    if (Object.keys(answers).length && !window.confirm('退出后将清除本次未提交的评分，确定退出吗？')) return
+  const exit = useCallback((reason = '') => {
+    clearTimeout(timer.current)
+    tabToken(path, null)
     setSelected([])
     setSession(null)
     setAnswers({})
-    setError('')
+    setError(reason)
+    setBusy(false)
     setPage('entry')
+  }, [path])
+
+  const { status, reset } = useDraft(path, session, { selected, answers, page, person, index, editing, submitting: busy && reviewing }, exit)
+
+  const restore = useCallback(data => {
+    if (!data.token || !data.progressId) throw new Error('未取得评价状态')
+    const draft = restoredDraft(data)
+    const ratings = data.receipt?.ratings || draft?.ratings || []
+    tabToken(path, data.token)
+    reset(draft?.revision || data.revision)
+    setSession(data)
+    setSelected(ratings.map(r => r.worker))
+    setAnswers(Object.fromEntries(ratings.map(r => [r.worker, r.scores])))
+    setPerson(draft?.person || 0)
+    setIndex(draft?.index || 0)
+    setEditing(draft?.editing || false)
+    setPage(data.receipt ? 'done' : draft?.page || 'select')
+    setBusy(false)
+    setError('')
+  }, [path, reset])
+
+  useEffect(() => {
+    const token = tabToken(path)
+    if (!token) return
+    let live = true
+    post(path, 'state', {}, token)
+      .then(data => { if (live) restore(data) })
+      .catch(() => { if (live) exit('请重新输入身份码恢复进度') })
+    return () => { live = false }
+  }, [path, exit, restore])
+
+  async function enter(code) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      restore(await post(path, 'enter', { code, browserKey: browserKey(path) }))
+    } catch (e) {
+      setError(e.status ? e.message : '连接失败，请重试')
+    } finally { setBusy(false) }
   }
 
   function openWorker(i) {
@@ -114,32 +144,37 @@ export default function TechRate({ routeParams }) {
     setBusy(true)
     setError('')
     try {
-      await request(path + '/submit', {
-        method: 'POST', skipAuth: true, headers: { Authorization: 'Bearer ' + session.token },
-        body: JSON.stringify({ ratings: selected.map(worker => ({ worker, scores: answers[worker] })) }),
-      })
+      const ratings = selected.map(worker => ({ worker, scores: answers[worker] }))
+      const result = await post(path, 'submit', { ratings }, session.token)
+      if (result.count !== ratings.length || !result.createdAt) throw new Error('未确认提交')
+      clearDraft(session)
       setPage('done')
-      setAnswers({})
-      setSession(null)
     } catch (e) {
-      setError(e.status ? e.message : '网络异常，请重试')
+      if (e.status === 401 || e.status === 409) exit(e.message)
+      else setError(e.status ? e.message : '提交未确认，请重试，评分已保留')
     } finally { setBusy(false) }
   }
 
   return <main className="tr-page">
     <section className={'tr-shell tr-' + page + '-page'}>
       {page === 'entry' ? <Entry onEnter={enter} busy={busy} error={error} />
-        : page === 'done' ? <div className="tr-done"><b>✓</b><h1>评价已提交</h1>
-          <p>已匿名提交 {selected.length} 位技工的评价</p>
-          <button className="tr-main" onClick={exit}>返回首页</button></div>
+        : page === 'done' ? <>
+          <header><strong>外聘技工等级评价</strong><span>{roleLabels[role]}</span></header>
+          <h1>评价已提交</h1>
+          <p>已记录 {selected.length} 位技工的评分，无需重复提交</p>
+          <div className="tr-names">
+            {selected.map(worker => <div className="tr-receipt" key={worker}>{worker}<small>{total(answers[worker])} 分</small></div>)}
+          </div>
+          <footer><button className="tr-main" onClick={() => exit()}>返回首页</button></footer>
+        </>
           : <>
-            <header><strong>外聘技工等级评价</strong><span>{roleLabels[role]}</span></header>
+            <header><strong aria-live="polite">{status || '外聘技工等级评价'}</strong><span>{roleLabels[role]}</span></header>
             {(page === 'select' || reviewing) && <>
               <div className="tr-heading"><h1>{reviewing ? '确认评价' : '选择技工'}</h1>
-                <button disabled={busy} onClick={reviewing ? () => setPage('select') : exit}>{reviewing ? '调整名单' : '退出'}</button>
+                <button disabled={busy} onClick={reviewing ? () => setPage('select') : () => exit()}>{reviewing ? '调整名单' : '退出'}</button>
               </div>
               <div className="tr-line">
-                <p>{reviewing ? '点击姓名可查看和修改评分' : '可多选，按选择顺序逐人评分'}</p>
+                <p>{reviewing ? '点击姓名可查看和修改评分' : '请选齐技工，每个身份仅提交一次'}</p>
                 {!reviewing && <button onClick={() => setSelected(selected.length === workers.length ? [] :
                   [...selected, ...workers.filter(w => !selected.includes(w))])}>{selected.length === workers.length ? '清空' : '全选'}</button>}
               </div>
