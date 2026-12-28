@@ -379,7 +379,11 @@ function GenericDataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
       for (const column of columns) {
         if (column.key === 'voucher' && activeViewKey === 'fz_wins') column.fixed = 'left'
         if (['started','submitted','drawn','redeemed','visited','changed'].includes(column.key)) column.width = 185
-        if (/^q\d+$/.test(column.key) || ['snapshot','before','after'].includes(column.key)) {
+        if (/^q\d+$/.test(column.key)) {
+          column.width = 76
+          column.align = 'center'
+        }
+        if (['snapshot','before','after'].includes(column.key)) {
           column.width = 310
           column.ellipsis = false
           column.render = value => <span style={{ whiteSpace: 'normal' }}>{value || '—'}</span>
