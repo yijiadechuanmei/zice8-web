@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { request } from '../../shared/api/request'
 import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { clearDraft, post, restoredDraft, tabProgress, useDraft } from './progress'
 import './style.css'
@@ -65,7 +66,7 @@ function Evaluation({ path, reauth }) {
   const [receipts, setReceipts] = useState([])
   const [person, setPerson] = useState(0)
   const [index, setIndex] = useState(0)
-  const [busy, setBusy] = useState(() => Boolean(tabProgress(path)))
+  const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(false)
   const timer = useRef()
@@ -119,12 +120,18 @@ function Evaluation({ path, reauth }) {
   }, [path, reset])
 
   useEffect(() => {
-    const progressId = tabProgress(path)
-    if (!progressId) return
     let live = true
-    post(path, 'state', {}, progressId)
-      .then(data => { if (live) restore(data) })
-      .catch(e => { if (live) expired(e) })
+    request(path + '/bound', { cache: 'no-store' })
+      .then(data => {
+        if (!live) return
+        if (data.bound) restore(data)
+        else setBusy(false)
+      })
+      .catch(e => {
+        if (!live) return
+        if (e.status === 401) expired(e)
+        else { setBusy(false); setError('身份恢复失败，请刷新重试') }
+      })
     return () => { live = false }
   }, [path, expired, restore])
 
@@ -217,7 +224,7 @@ function Evaluation({ path, reauth }) {
             {receipts.map(row => <div className="tr-receipt" key={row.worker}>{row.worker}<small>{row.total} 分</small></div>)}
           </div>
           <footer>
-            <button disabled={busy} onClick={() => exit()}>返回首页</button>
+            <button disabled={busy} onClick={continueRating}>返回名单</button>
             {available.length > 0 && <button className="tr-main" disabled={busy} onClick={continueRating}>继续评价其他技工</button>}
           </footer>
         </>
@@ -225,7 +232,7 @@ function Evaluation({ path, reauth }) {
             <header><strong aria-live="polite">{lastSubmitted ? lastSubmitted.worker + '已提交' : status || '外聘技工等级评价'}</strong><span>{roleLabels[role]}</span></header>
             {page === 'select' && <>
               <div className="tr-heading"><h1>选择技工</h1>
-                <button disabled={busy} onClick={() => { flushDraft(); exit() }}>退出</button>
+                <button disabled={busy} onClick={() => { flushDraft(); window.location.reload() }}>刷新</button>
               </div>
               <div className="tr-line">
                 <p>按选择顺序逐人提交，每人限评一次</p>
