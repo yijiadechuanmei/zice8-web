@@ -1,0 +1,460 @@
+.fzqa {
+  --navy: #0b3d91;
+  --navy-deep: #082a63;
+  --red: #c8102e;
+  --gold: #d4a24c;
+  --ink: #1f2328;
+  --ink2: #5f6b7a;
+  --line: #e8ecf3;
+}
+.fzqa * {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+.fzqa {
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: linear-gradient(180deg, #0b3d91 0%, #123f8d 174px, #eef2f8 174px, #eef2f8 100%);
+  min-height: 100vh;
+  min-height: 100svh;
+  line-height: normal;
+  color: var(--ink);
+  padding: 0 0 30px;
+}
+.fzqa .app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 14px;
+}
+
+/* 顶部 */
+.fzqa .top {
+  padding: 26px 6px 20px;
+  text-align: center;
+}
+.fzqa .top .slogan {
+  color: #ffd98a;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 5px;
+}
+.fzqa .top h1 {
+  color: #fff;
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1.45;
+  margin-top: 10px;
+  letter-spacing: 1px;
+}
+.fzqa .top .org {
+  color: #b9cdf0;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  margin-top: 8px;
+}
+
+/* 卡片 */
+.fzqa .card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px 18px;
+  box-shadow: 0 6px 24px rgba(11, 61, 145, 0.1);
+  margin-bottom: 14px;
+}
+.fzqa .hide {
+  display: none !important;
+}
+
+/* 首页规则 */
+.fzqa .rule-t {
+  font-size: 14px;
+  line-height: 1.95;
+  color: #3c4654;
+}
+.fzqa .rule-t b {
+  color: var(--navy);
+}
+.fzqa .prize-bar {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 4px;
+}
+.fzqa .prize-bar > span {
+  flex: 1;
+  text-align: center;
+  background: #f4f7fc;
+  border-radius: 10px;
+  padding: 10px 4px;
+  font-size: 12px;
+  color: #4a5566;
+  line-height: 1.6;
+}
+.fzqa .prize-bar > span b {
+  display: block;
+  color: var(--navy);
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+/* 按钮 */
+.fzqa .btn {
+  display: block;
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  padding: 15px 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, #0d47a8, #0b3d91);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(11, 61, 145, 0.28);
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+    transform 0.12s ease,
+    opacity 0.2s;
+}
+.fzqa .btn:active {
+  transform: scale(0.985);
+}
+.fzqa .btn:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.fzqa .btn.ghost {
+  background: #fff;
+  color: var(--navy);
+  border: 1.5px solid #cfdcf0;
+  box-shadow: none;
+}
+.fzqa .btn.gold {
+  background: linear-gradient(135deg, #e6b95f, #d4a24c);
+  color: #442d00;
+  box-shadow: 0 8px 20px rgba(212, 162, 76, 0.32);
+}
+
+/* 进度 */
+.fzqa .prog {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.fzqa .prog-txt {
+  font-size: 13px;
+  color: var(--ink2);
+}
+.fzqa .prog-txt b {
+  color: var(--navy);
+  font-size: 16px;
+}
+.fzqa .track {
+  height: 5px;
+  background: #eef1f6;
+  border-radius: 5px;
+  overflow: hidden;
+  flex: 1;
+  margin-left: 12px;
+}
+.fzqa .track i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #0d47a8, #d4a24c);
+  border-radius: 5px;
+  transition: width 0.3s;
+}
+
+/* 题目 */
+.fzqa .q-wrap {
+  margin-bottom: 16px;
+}
+.fzqa .q-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--navy);
+  border-radius: 5px;
+  padding: 2px 8px;
+  margin-bottom: 9px;
+}
+.fzqa .q-tag.judge {
+  background: var(--red);
+}
+.fzqa .q-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.7;
+  color: #16202c;
+  margin-bottom: 12px;
+}
+.fzqa .opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 11px;
+  padding: 13px 13px;
+  margin-bottom: 9px;
+  cursor: pointer;
+  transition: all 0.18s;
+  background: #fcfdff;
+}
+.fzqa .opt:active {
+  transform: scale(0.995);
+}
+.fzqa .opt .dot {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid #c3cfdf;
+  color: #93a1b4;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  transition: all 0.18s;
+}
+.fzqa .opt .txt {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #2f3a48;
+}
+.fzqa .opt.sel {
+  border-color: var(--navy);
+  background: #f2f7ff;
+  box-shadow: 0 3px 12px rgba(11, 61, 145, 0.1);
+}
+.fzqa .opt.sel .dot {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.fzqa .opt.wrong {
+  border-color: var(--red);
+  background: #fff5f6;
+}
+.fzqa .opt.wrong .dot {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+.fzqa .q-count {
+  font-size: 12.5px;
+  color: #9aa6b6;
+  text-align: right;
+  margin-top: -4px;
+  margin-bottom: 6px;
+}
+
+/* 结算 / 结果 */
+.fzqa .center {
+  text-align: center;
+}
+.fzqa .big-icon {
+  font-size: 46px;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+.fzqa .r-title {
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--navy);
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+.fzqa .r-sub {
+  font-size: 14px;
+  color: var(--ink2);
+  line-height: 1.8;
+}
+.fzqa .r-sub b {
+  color: var(--red);
+}
+
+/* 抽奖机 */
+.fzqa .machine {
+  margin: 16px 0 10px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #0d47a8, #082a63);
+  padding: 26px 16px;
+  text-align: center;
+  position: relative;
+}
+.fzqa .machine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 80% 10%, rgba(212, 162, 76, 0.35), transparent 45%);
+  pointer-events: none;
+}
+.fzqa .m-roll {
+  font-size: 22px;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: 3px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  min-height: 32px;
+  position: relative;
+}
+.fzqa .m-tip {
+  font-size: 12px;
+  color: #a9c1e6;
+  margin-top: 10px;
+  position: relative;
+}
+
+/* 中奖卡 */
+.fzqa .win-box {
+  background: linear-gradient(165deg, #fffaf0, #fff4dd);
+  border: 1.5px solid #f0dcae;
+  border-radius: 14px;
+  padding: 20px 16px;
+  text-align: center;
+  margin: 14px 0;
+}
+.fzqa .win-lv {
+  font-size: 13px;
+  color: #a8781f;
+  letter-spacing: 3px;
+  font-weight: 700;
+}
+.fzqa .win-name {
+  font-size: 23px;
+  font-weight: 900;
+  color: #7a5200;
+  margin: 6px 0 8px;
+  letter-spacing: 1px;
+}
+.fzqa .win-desc {
+  font-size: 13.5px;
+  color: #8a6a2a;
+  line-height: 1.7;
+}
+
+.fzqa .info-row {
+  display: flex;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: #3c4654;
+  padding: 8px 0;
+  border-bottom: 1px dashed #edf0f5;
+}
+.fzqa .info-row:last-child {
+  border-bottom: none;
+}
+.fzqa .info-row > span:first-child {
+  color: #8e9aab;
+  flex: 0 0 62px;
+}
+
+.fzqa .note {
+  font-size: 12px;
+  color: #9aa6b6;
+  line-height: 1.8;
+  text-align: center;
+  margin-top: 16px;
+  padding: 0 8px;
+}
+
+/* 信息填写 */
+.fzqa .field {
+  margin-bottom: 15px;
+}
+.fzqa .field label {
+  display: block;
+  font-size: 13.5px;
+  color: #3c4654;
+  margin-bottom: 7px;
+  font-weight: 700;
+}
+.fzqa .field input {
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: 11px;
+  padding: 13px 13px;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--ink);
+  background: #fcfdff;
+  outline: none;
+}
+.fzqa .field input:focus {
+  border-color: var(--navy);
+}
+.fzqa .field .err {
+  font-size: 12px;
+  color: var(--red);
+  margin-top: 6px;
+  display: none;
+}
+.fzqa .field.show-err .err {
+  display: block;
+}
+.fzqa .win-code {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--navy);
+  margin-top: 9px;
+  letter-spacing: 1.5px;
+}
+.fzqa .toast {
+  position: fixed;
+  left: 50%;
+  bottom: 60px;
+  transform: translateX(-50%);
+  background: rgba(20, 28, 40, 0.9);
+  color: #fff;
+  font-size: 13.5px;
+  padding: 11px 20px;
+  border-radius: 100px;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+  z-index: 99;
+  max-width: 80%;
+  text-align: center;
+  line-height: 1.6;
+}
+.fzqa .toast.show {
+  opacity: 1;
+}
+
+.fzqa .opt {
+  width: 100%;
+  text-align: left;
+}
+.fzqa .toast {
+  opacity: 1;
+}
+.fzqa .q-wrap {
+  scroll-margin-top: 12px;
+}
+.fzqa .note {
+  color: #717f92;
+}
+@media (max-height: 670px) {
+  .fzqa .top {
+    padding: 12px 6px;
+  }
+  .fzqa .top h1 {
+    margin-top: 4px;
+    font-size: 19px;
+  }
+  .fzqa .card {
+    padding: 14px;
+  }
+  .fzqa .prize-bar {
+    gap: 4px;
+  }
+}

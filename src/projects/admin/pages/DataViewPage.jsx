@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Image, Input, Popconfirm, Select, Space, Tabs, Tag, message } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
-import { adjustLongMarchProfile, exportDataRows, getDataRows, getDataSchema, getLongMarchRecordingPlayUrl, retractSongWish, retryNanhaiChallengePayout, reviewLongMarchRecording, reviewLongMarchShareScreenshot, reviewNanshaOpenMicEntry, syncNanhaiChallengePayout } from '../api'
+import { redeemFraudVoucher, adjustLongMarchProfile, exportDataRows, getDataRows, getDataSchema, getLongMarchRecordingPlayUrl, retractSongWish, retryNanhaiChallengePayout, reviewLongMarchRecording, reviewLongMarchShareScreenshot, reviewNanshaOpenMicEntry, syncNanhaiChallengePayout } from '../api'
 import { AdminDataToolbar, AdminDataViewShell, AdminTableBlock, buildAdminColumnsFromSchema } from '../components/AdminDataTable'
 import QuizAdminDataPage from './QuizAdminDataPage'
 import { LvyuanParticipantsPage } from '../components/LvyuanFruitfulAdmin'
@@ -16,7 +16,7 @@ import WinterMeetAdmin from '../components/WinterMeetAdmin'
 const pageSize = 20
 const emptyData = { columns: [], rows: [], pagination: { page: 1, pageSize, total: 0 } }
 
-export default function DataViewPage({ activity, phaseScope = 'all' }) {
+export default function DataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
   if (activity.type === 'flower_quiz') return <FlowerRecords key={activity.activityKey} activity={activity} />
   if (activity.type === "swap_poll") return <SwapPollAdmin activity={activity} />
   if (activity.type === 'winter_meet') return <Tabs defaultActiveKey="works" items={[
@@ -27,10 +27,10 @@ export default function DataViewPage({ activity, phaseScope = 'all' }) {
   if (activity.type === 'safe_driver_quiz_lottery') return <SafeDriverQuizAdmin activity={activity} />
   if (activity.type === 'treehole') return <TreeholeAdmin activity={activity} />
   if (activity.type === 'pfh') return <PinganFamilyAdmin activity={activity} />
-  return activity.type === 'quiz' ? <QuizAdminDataPage activity={activity} /> : <GenericDataViewPage activity={activity} phaseScope={phaseScope} />
+  return activity.type === 'quiz' ? <QuizAdminDataPage activity={activity} /> : <GenericDataViewPage activity={activity} canRedeemFraud={canRedeemFraud} phaseScope={phaseScope} />
 }
 
-function GenericDataViewPage({ activity, phaseScope = 'all' }) {
+function GenericDataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
   const [views, setViews] = useState([])
   const [activeViewKey, setActiveViewKey] = useState('')
   const latestDataRequest = useRef(0)
@@ -375,6 +375,34 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
         },
       ]),
     ))
+    if (activity.type === 'fzqa') {
+      for (const column of columns) {
+        if (column.key === 'voucher' && activeViewKey === 'fz_wins') column.fixed = 'left'
+        if (['started','submitted','drawn','redeemed','visited','changed'].includes(column.key)) column.width = 185
+        if (/^q\d+$/.test(column.key) || ['snapshot','before','after'].includes(column.key)) {
+          column.width = 310
+          column.ellipsis = false
+          column.render = value => <span style={{ whiteSpace: 'normal' }}>{value || '—'}</span>
+        }
+      }
+    }
+    if (canRedeemFraud && activity.type === 'fzqa' && activeViewKey === 'fz_wins') {
+      columns.push({
+        title: '核销', key: 'redeem', fixed: 'right', width: 100,
+        render: (_, row) => row.redeemed ? <Tag color="green">已领取</Tag> : (
+          <Popconfirm title={`确认向${row.name}发放${row.prize}？`} description={`兑奖码 ${row.voucher}，核销后不可重复领取。`}
+            okText="确认核销" cancelText="取消" onConfirm={async () => {
+              try {
+                await redeemFraudVoucher(activity.activityKey, row.voucher)
+                message.success('已核销')
+              } catch (e) { message.error(e.message) }
+              setDataRefreshKey(n => n + 1)
+            }}>
+            <Button type="link" size="small">核销</Button>
+          </Popconfirm>
+        ),
+      })
+    }
     if (activity.type === 'xiangyu_global_treasure' && activeViewKey === 'xiangyu_global_treasure_draws') {
       const drawResultColumn = columns.find((column) => column.key === 'drawResult' || column.dataIndex === 'drawResult')
       if (drawResultColumn) {
@@ -736,7 +764,7 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
       }
     }
     return columns
-  }, [activity.type, activeViewKey, adjustingProfileId, handleAdjustProfile, handleLoadRecordingPlayUrl, handleNanhaiPayoutRetry, handleNanhaiPayoutSync, handleRetractSongWish, handleReviewNanshaEntry, handleReviewRecording, handleReviewShareScreenshot, loadingRecordingPlayId, nanhaiPayoutAction, recordingPlayUrls, retractingWishId, reviewingNanshaEntryId, reviewingRecordingId, reviewingShareScreenshotId, sortField, sortOrder, visibleColumns])
+  }, [activity.activityKey, activity.type, canRedeemFraud, activeViewKey, adjustingProfileId, handleAdjustProfile, handleLoadRecordingPlayUrl, handleNanhaiPayoutRetry, handleNanhaiPayoutSync, handleRetractSongWish, handleReviewNanshaEntry, handleReviewRecording, handleReviewShareScreenshot, loadingRecordingPlayId, nanhaiPayoutAction, recordingPlayUrls, retractingWishId, reviewingNanshaEntryId, reviewingRecordingId, reviewingShareScreenshotId, sortField, sortOrder, visibleColumns])
 
   async function handleExport() {
     if (!activeViewKey || !activeView?.canExport) return
@@ -781,6 +809,7 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
       activeViewKey={activeViewKey}
       onChangeView={(viewKey) => {
         latestDataRequest.current += 1
+        if (activity.type === 'fzqa') setKeyword('')
         setActiveViewKey(viewKey)
         setData(emptyData)
         setPage(1)
@@ -798,7 +827,7 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
           <AdminDataToolbar
             search={(
               <Space wrap>
-                <Input.Search
+                {!['fz_stock', 'fz_changes'].includes(activeViewKey) && <Input.Search
                   allowClear
                   prefix={<SearchOutlined />}
                   placeholder={getKeywordPlaceholder(activity, activeViewKey)}
@@ -812,7 +841,18 @@ function GenericDataViewPage({ activity, phaseScope = 'all' }) {
                     setPage(1)
                   }}
                   style={{ width: 260 }}
-                />
+                />}
+                {activity.type === 'fzqa' && <>
+                  {activeViewKey !== 'fz_stock' && <Input type="date" aria-label="流水日期" style={{ width: 155 }} value={appointmentDate}
+                    onChange={e => { setAppointmentDate(e.target.value); setPage(1) }} />}
+                  {fraudStatuses[activeViewKey] && <Select aria-label="参与状态" style={{ width: 120 }} value={status}
+                    options={[{ value: '', label: '全部状态' }, ...fraudStatuses[activeViewKey].map(value => ({ value, label: fraudLabels[value] }))]}
+                    onChange={value => { setStatus(value); setPage(1) }} />}
+                  {['fz_all','fz_wins','fz_draws'].includes(activeViewKey) && <Select aria-label="奖项" style={{ width: 120 }} value={appointmentSlot}
+                    options={['全部奖项','一等奖','二等奖','三等奖'].map((label,i) => ({ label, value: ['', 'A', 'B', 'C'][i] }))}
+                    onChange={value => { setAppointmentSlot(value); setPage(1) }} />}
+                  <Button onClick={() => setDataRefreshKey(n => n + 1)}>刷新</Button>
+                </>}
                 {activity.type === 'shide' && <>
                   {activeViewKey === 'shide_daily' && <>
                     <Select aria-label="学习日期" value={appointmentDate} style={{ width: 130 }}
@@ -954,7 +994,19 @@ function getNanhaiStatusOptions(viewKey) {
   return []
 }
 
+const fraudLabels = { started:'答题中',submitted:'已交卷',failed:'未全对',passed:'全对',eligible:'待抽奖',drawn:'已抽奖',miss:'未中奖',win:'中奖',pending:'待领取',redeemed:'已领取' }
+const fraudStatuses = {
+  fz_all: Object.keys(fraudLabels),
+  fz_answers: ['failed','passed','eligible'],
+  fz_draws: ['win','miss','pending','redeemed'],
+  fz_wins: ['pending','redeemed'],
+}
+
 function getKeywordPlaceholder(activity, viewKey) {
+  if (activity.type === 'fzqa') {
+    if (viewKey === 'fz_visits') return '访客 ID / 用户 ID'
+    return viewKey === 'fz_answers' ? '姓名 / 手机号 / ID / 昵称' : '姓名 / 手机号 / ID / 兑奖码'
+  }
   if (activity.type === 'shide') return '搜索姓名 / 单位 / 手机号 / ID / 昵称'
   if (activity.type === 'appointment') {
     return viewKey === 'appointment_bookings'

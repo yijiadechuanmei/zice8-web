@@ -307,6 +307,12 @@ export function getTrafficQuizAdminData(activityKey, params = {}) {
   return adminRequest(`/admin/traffic-quiz/activities/${encodeURIComponent(activityKey)}/data?${search.toString()}`)
 }
 
+export function redeemFraudVoucher(activityKey, voucher) {
+  return adminRequest(`/admin/activities/${encodeURIComponent(activityKey)}/fzqa/redeem`, {
+    method: 'POST', body: JSON.stringify({ voucher }),
+  })
+}
+
 export function getSafeDriverQuizOverview(activityKey) {
   return adminRequest(`/admin/activities/${encodeURIComponent(activityKey)}/safe-driver-quiz/overview`)
 }

@@ -1,3 +1,4 @@
+import FraudQuizSettings from '../components/FraudQuizSettings'
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState } from 'react'
 import { Alert, Button, Card, Input, InputNumber, Popconfirm, Select, Space, Switch, Table, Tag, Typography, message } from 'antd'
@@ -1115,6 +1116,7 @@ export default function ActivityConfigPage({ activity }) {
         )}
         {activity.type === 'pfh' && <><PinganFamilyDrawSettings key={`${activity.activityKey}-draw`} activityKey={activity.activityKey} /><PinganFamilyTestTools key={activity.activityKey} activityKey={activity.activityKey} /></>}
         {activity.type === 'cybersecurity_knowledge_challenge' && <CybersecurityChallengeAdmin key={activity.activityKey} activityKey={activity.activityKey} />}
+        {activity.type === 'fzqa' && <FraudQuizSettings key={activity.activityKey} activityKey={activity.activityKey} />}
         {activity.type === 'safe_driver_quiz_lottery' ? (
           <><SafeDriverQuizSettings activityKey={activity.activityKey} /><Card size="small" title="清空平安好司机测试用户数据" style={{ borderColor: '#ffccc7' }}>
             <Space direction="vertical" size={12} style={{ width: '100%' }}>

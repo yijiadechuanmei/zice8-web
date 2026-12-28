@@ -399,6 +399,24 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
       ]
     }
 
+    if (activity.type === 'fzqa') {
+      const { started=0, todayStarted=0, submitted=0, passed=0, drawn=0, wins=0, redeemed=0 } = overview?.fraud || {}
+      const rate = (n, total) => total ? Number((n * 100 / total).toFixed(2)) : 0
+      return [
+        { label: 'PV', value: overview?.pv ?? 0, tooltip: pvHint },
+        { label: 'UV', value: overview?.uv ?? 0, tooltip: uvHint },
+        { label: '今日 PV', value: overview?.todayPv ?? 0 },
+        { label: '今日 UV', value: overview?.todayUv ?? 0 },
+        { label: '参与人数', value: started }, { label: '今日新增参与', value: todayStarted },
+        { label: '答题中', value: started-submitted }, { label: '已交卷', value: submitted },
+        { label: '未全对', value: submitted-passed }, { label: '全对人数', value: passed },
+        { label: '全对率', value: rate(passed,submitted), suffix: '%' }, { label: '待抽奖', value: passed-drawn },
+        { label: '已抽奖', value: drawn }, { label: '未中奖', value: drawn-wins },
+        { label: '中奖人数', value: wins }, { label: '实际中奖率', value: rate(wins,drawn), suffix: '%' },
+        { label: '待领取', value: wins-redeemed }, { label: '已核销', value: redeemed },
+      ]
+    }
+
     if (activity.type === 'safe_driver_quiz_lottery') {
       const quiz = overview?.safeDriverQuiz || {}
       return [
@@ -821,6 +839,31 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
         </Col>
       </Row> : null}
 
+      {activity.type === 'fzqa' && <Row gutter={[16, 16]}>
+        <Col xs={24} xl={12}>
+          <ChartPanel title="近 7 天活动趋势" description="按交卷、抽奖、中奖和核销的实际发生日期统计">
+            <LazyChart type="line" data={charts?.fraud || []} series={[
+              { key: 'submitted', name: '交卷' }, { key: 'drawn', name: '抽奖' },
+              { key: 'wins', name: '中奖' }, { key: 'redeemed', name: '核销' },
+            ]} />
+          </ChartPanel>
+        </Col>
+        <Col xs={24} xl={12}>
+          <ChartPanel title="近 7 天 PV/UV 趋势">
+            <LazyChart type="line" data={charts?.access?.pvUvTrend || []} series={[{ key: 'pv', name: 'PV' }, { key: 'uv', name: 'UV' }]} />
+          </ChartPanel>
+        </Col>
+        <Col xs={24}>
+          <Card className="admin-chart-card" title="奖品库存">
+            <Table rowKey="code" pagination={false} dataSource={overview?.fraud?.prizes || []} columns={[
+              { title: '奖项', dataIndex: 'level' }, { title: '奖品', dataIndex: 'name' },
+              { title: '中奖概率', dataIndex: 'probabilityBps', render: value => value / 100 + '%' },
+              { title: '总数量', dataIndex: 'totalStock' }, { title: '已中出', dataIndex: 'issuedCount' },
+              { title: '剩余', dataIndex: 'remaining' },
+            ]} />
+          </Card>
+        </Col>
+      </Row>}
       {activity.type === 'safe_driver_quiz_lottery' ? <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>
           <ChartPanel title="近 7 天答题与抽奖趋势" description="按答题日期归档当前状态，历史记录状态变化会更新对应日期">
@@ -1225,7 +1268,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
             </Row>
           ) : null}
 
-          {activity.type === 'treehole' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'appointment' || activity.type === 'phase_quiz_lottery' || activity.type === 'otsuka_quality_month_quiz' || activity.type === 'novo_quality_month' || activity.type === 'material_review_registration' || activity.type === 'artist_call_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isTjrcbPensionManual || isWinterMeet || isShide || isEventInvite || isAntiFraudBoardGame || isLuckyDraw || isMaotaiCCreateFun ? null : (
+          {activity.type === 'treehole' || activity.type === 'fzqa' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'appointment' || activity.type === 'phase_quiz_lottery' || activity.type === 'otsuka_quality_month_quiz' || activity.type === 'novo_quality_month' || activity.type === 'material_review_registration' || activity.type === 'artist_call_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isTjrcbPensionManual || isWinterMeet || isShide || isEventInvite || isAntiFraudBoardGame || isLuckyDraw || isMaotaiCCreateFun ? null : (
             <Row gutter={[16, 16]}>
               <Col xs={24} xl={8}>
                 <ChartPanel title="近 7 天 PV/UV 趋势" description={charts?.access?.message}>
@@ -1303,7 +1346,7 @@ export default function ActivityDashboard({ activity, compact = false, phaseScop
                 </ChartPanel>
               </Col>
             </Row>
-          ) : activity.type === 'treehole' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isWinterMeet || isShide || isEventInvite || isAntiFraudBoardGame ? null : (
+          ) : activity.type === 'treehole' || activity.type === 'fzqa' || activity.type === 'safe_driver_quiz_lottery' || activity.type === 'nansha_open_mic' || activity.type === 'rider_safety_survey' || isWinterMeet || isShide || isEventInvite || isAntiFraudBoardGame ? null : (
             <Card className="admin-card">
               <Title level={5}>专项统计</Title>
               <Text type="secondary">当前活动类型暂未接入专项图表，已展示通用统计。</Text>
