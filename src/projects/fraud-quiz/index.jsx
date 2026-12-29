@@ -400,7 +400,7 @@ export default function FraudQuizProject({ routeParams: { activityKey } }) {
                   padding: '10px 12px',
                 }}
               >
-                备注：当天没有及时领取奖品的，可以于 1 月 12 日正常营业时间至日照银行莒县中心支行营业部领取。
+                备注：当天无法领取奖品的，可于2027年1月11日至1月12日营业时间至日照银行莒县支行营业部领取。
               </p>
             </div>
           </div>
