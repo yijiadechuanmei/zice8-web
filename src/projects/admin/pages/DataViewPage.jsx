@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Image, Input, Popconfirm, Select, Space, Tabs, Tag, message } from 'antd'
+import { Button, Image, Input, Popconfirm, Select, Space, Tabs, Tag, Typography, message } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import { redeemFraudVoucher, adjustLongMarchProfile, exportDataRows, getDataRows, getDataSchema, getLongMarchRecordingPlayUrl, retractSongWish, retryNanhaiChallengePayout, reviewLongMarchRecording, reviewLongMarchShareScreenshot, reviewNanshaOpenMicEntry, syncNanhaiChallengePayout } from '../api'
 import { AdminDataToolbar, AdminDataViewShell, AdminTableBlock, buildAdminColumnsFromSchema } from '../components/AdminDataTable'
@@ -126,6 +126,9 @@ function GenericDataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
   }, [phaseNo])
 
   const activeView = useMemo(() => views.find((view) => view.viewKey === activeViewKey), [views, activeViewKey])
+  const isFraudWins = activity.type === 'fzqa' && activeViewKey === 'fz_wins'
+  const canSearchVoucher = isFraudWins && activeView?.canSearch &&
+    activeView.fields?.some(field => field.key === 'voucher' && field.searchable)
   const hiddenColumns = useMemo(() => hiddenColumnsByView[activeViewKey] || {}, [activeViewKey, hiddenColumnsByView])
   const visibleColumns = useMemo(() => data.columns.filter((column) => !hiddenColumns[column.key]), [data.columns, hiddenColumns])
   const visibleFieldKeys = useMemo(
@@ -377,7 +380,17 @@ function GenericDataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
     ))
     if (activity.type === 'fzqa') {
       for (const column of columns) {
-        if (column.key === 'voucher' && activeViewKey === 'fz_wins') column.fixed = 'left'
+        if (column.key === 'voucher' && isFraudWins) {
+          column.fixed = 'left'
+          column.width = 188
+          column.ellipsis = false
+          column.render = value => value ? (
+            <Typography.Text strong copyable={{ text: value, tooltips: ['复制兑奖码', '已复制'] }}
+              style={{ fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
+              {value}
+            </Typography.Text>
+          ) : '—'
+        }
         if (['started','submitted','drawn','redeemed','visited','changed'].includes(column.key)) column.width = 185
         if (/^q\d+$/.test(column.key)) {
           column.width = 76
@@ -390,10 +403,10 @@ function GenericDataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
         }
       }
     }
-    if (canRedeemFraud && activity.type === 'fzqa' && activeViewKey === 'fz_wins') {
+    if (canRedeemFraud && isFraudWins) {
       columns.push({
         title: '核销', key: 'redeem', fixed: 'right', width: 100,
-        render: (_, row) => row.redeemed ? <Tag color="green">已领取</Tag> : (
+        render: (_, row) => row.redeemed ? <Tag color="green">已领取</Tag> : !row.voucher ? '—' : (
           <Popconfirm title={`确认向${row.name}发放${row.prize}？`} description={`兑奖码 ${row.voucher}，核销后不可重复领取。`}
             okText="确认核销" cancelText="取消" onConfirm={async () => {
               try {
@@ -768,7 +781,7 @@ function GenericDataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
       }
     }
     return columns
-  }, [activity.activityKey, activity.type, canRedeemFraud, activeViewKey, adjustingProfileId, handleAdjustProfile, handleLoadRecordingPlayUrl, handleNanhaiPayoutRetry, handleNanhaiPayoutSync, handleRetractSongWish, handleReviewNanshaEntry, handleReviewRecording, handleReviewShareScreenshot, loadingRecordingPlayId, nanhaiPayoutAction, recordingPlayUrls, retractingWishId, reviewingNanshaEntryId, reviewingRecordingId, reviewingShareScreenshotId, sortField, sortOrder, visibleColumns])
+  }, [activity.activityKey, activity.type, canRedeemFraud, isFraudWins, activeViewKey, adjustingProfileId, handleAdjustProfile, handleLoadRecordingPlayUrl, handleNanhaiPayoutRetry, handleNanhaiPayoutSync, handleRetractSongWish, handleReviewNanshaEntry, handleReviewRecording, handleReviewShareScreenshot, loadingRecordingPlayId, nanhaiPayoutAction, recordingPlayUrls, retractingWishId, reviewingNanshaEntryId, reviewingRecordingId, reviewingShareScreenshotId, sortField, sortOrder, visibleColumns])
 
   async function handleExport() {
     if (!activeViewKey || !activeView?.canExport) return
@@ -833,8 +846,9 @@ function GenericDataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
               <Space wrap>
                 {!['fz_stock', 'fz_changes'].includes(activeViewKey) && <Input.Search
                   allowClear
-                  prefix={<SearchOutlined />}
-                  placeholder={getKeywordPlaceholder(activity, activeViewKey)}
+                  prefix={canSearchVoucher ? <span>兑奖码</span> : <SearchOutlined />}
+                  aria-label={canSearchVoucher ? '搜索兑奖码、姓名、手机号或 ID' : undefined}
+                  placeholder={canSearchVoucher ? '也可查姓名 / 手机号 / ID' : getKeywordPlaceholder(activity, activeViewKey)}
                   value={keyword}
                   onChange={(event) => {
                     setKeyword(event.target.value)
@@ -844,7 +858,7 @@ function GenericDataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
                     setKeyword(value)
                     setPage(1)
                   }}
-                  style={{ width: 260 }}
+                  style={{ width: canSearchVoucher ? 290 : 260 }}
                 />}
                 {activity.type === 'fzqa' && <>
                   {activeViewKey !== 'fz_stock' && <Input type="date" aria-label="流水日期" style={{ width: 155 }} value={appointmentDate}
@@ -1009,7 +1023,7 @@ const fraudStatuses = {
 function getKeywordPlaceholder(activity, viewKey) {
   if (activity.type === 'fzqa') {
     if (viewKey === 'fz_visits') return '访客 ID / 用户 ID'
-    return viewKey === 'fz_answers' ? '姓名 / 手机号 / ID / 昵称' : '姓名 / 手机号 / ID / 兑奖码'
+    return ['fz_answers', 'fz_wins'].includes(viewKey) ? '姓名 / 手机号 / ID / 昵称' : '姓名 / 手机号 / ID / 兑奖码'
   }
   if (activity.type === 'shide') return '搜索姓名 / 单位 / 手机号 / ID / 昵称'
   if (activity.type === 'appointment') {
