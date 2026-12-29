@@ -755,24 +755,22 @@ export default function FlowerQuiz({ routeParams }) {
                     </p>
                   </div>
                 </div>
-                {(!endedWinner || prize.voucher) && (
-                  <button
-                    className="fq-reservation-action"
-                    onClick={() => go(prize.voucher ? 'voucher' : 'reserve')}
-                  >
-                    {prize.voucher ? (
-                      <img
-                        src={asset(base, '15-reservations', 'view-reservation')}
-                        alt="查看预约"
-                      />
-                    ) : (
-                      <img
-                        src={asset(base, '14-winner', 'book-visit')}
-                        alt="预约到访"
-                      />
-                    )}
-                  </button>
-                )}
+                <button
+                  className="fq-reservation-action"
+                  onClick={() => go(prize.voucher ? 'voucher' : 'reserve')}
+                >
+                  {prize.voucher ? (
+                    <img
+                      src={asset(base, '15-reservations', 'view-reservation')}
+                      alt="查看预约"
+                    />
+                  ) : (
+                    <img
+                      src={asset(base, '14-winner', 'book-visit')}
+                      alt="预约到访"
+                    />
+                  )}
+                </button>
               </>
             ) : (
               <p className="fq-prize-row">暂未获得奖品</p>
