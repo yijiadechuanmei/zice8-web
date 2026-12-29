@@ -387,7 +387,7 @@ export default function FraudQuizProject({ routeParams: { activityKey } }) {
               </div>
               <div className="info-row">
                 <span>咨询电话</span>
-                <span>0633-7885666</span>
+                <span>0633-7912260</span>
               </div>
               <p
                 style={{
