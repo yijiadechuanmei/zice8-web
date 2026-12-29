@@ -16,7 +16,7 @@ import WinterMeetAdmin from '../components/WinterMeetAdmin'
 const pageSize = 20
 const emptyData = { columns: [], rows: [], pagination: { page: 1, pageSize, total: 0 } }
 
-export default function DataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
+export default function DataViewPage({ activity, phaseScope = 'all' }) {
   if (activity.type === 'flower_quiz') return <FlowerRecords key={activity.activityKey} activity={activity} />
   if (activity.type === "swap_poll") return <SwapPollAdmin activity={activity} />
   if (activity.type === 'winter_meet') return <Tabs defaultActiveKey="works" items={[
@@ -27,10 +27,10 @@ export default function DataViewPage({ activity, canRedeemFraud, phaseScope = 'a
   if (activity.type === 'safe_driver_quiz_lottery') return <SafeDriverQuizAdmin activity={activity} />
   if (activity.type === 'treehole') return <TreeholeAdmin activity={activity} />
   if (activity.type === 'pfh') return <PinganFamilyAdmin activity={activity} />
-  return activity.type === 'quiz' ? <QuizAdminDataPage activity={activity} /> : <GenericDataViewPage activity={activity} canRedeemFraud={canRedeemFraud} phaseScope={phaseScope} />
+  return activity.type === 'quiz' ? <QuizAdminDataPage activity={activity} /> : <GenericDataViewPage activity={activity} phaseScope={phaseScope} />
 }
 
-function GenericDataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
+function GenericDataViewPage({ activity, phaseScope = 'all' }) {
   const [views, setViews] = useState([])
   const [activeViewKey, setActiveViewKey] = useState('')
   const latestDataRequest = useRef(0)
@@ -127,6 +127,7 @@ function GenericDataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
 
   const activeView = useMemo(() => views.find((view) => view.viewKey === activeViewKey), [views, activeViewKey])
   const isFraudWins = activity.type === 'fzqa' && activeViewKey === 'fz_wins'
+  const canRedeemFraud = isFraudWins && activeView?.actions?.redeem === true
   const canSearchVoucher = isFraudWins && activeView?.canSearch &&
     activeView.fields?.some(field => field.key === 'voucher' && field.searchable)
   const hiddenColumns = useMemo(() => hiddenColumnsByView[activeViewKey] || {}, [activeViewKey, hiddenColumnsByView])
@@ -403,11 +404,11 @@ function GenericDataViewPage({ activity, canRedeemFraud, phaseScope = 'all' }) {
         }
       }
     }
-    if (canRedeemFraud && isFraudWins) {
+    if (canRedeemFraud) {
       columns.push({
         title: '核销', key: 'redeem', fixed: 'right', width: 100,
         render: (_, row) => row.redeemed ? <Tag color="green">已领取</Tag> : !row.voucher ? '—' : (
-          <Popconfirm title={`确认向${row.name}发放${row.prize}？`} description={`兑奖码 ${row.voucher}，核销后不可重复领取。`}
+          <Popconfirm title={`确认向${row.name || '该用户'}发放${row.prize || row.level || '奖品'}？`} description={`兑奖码 ${row.voucher}，核销后不可重复领取。`}
             okText="确认核销" cancelText="取消" onConfirm={async () => {
               try {
                 await redeemFraudVoucher(activity.activityKey, row.voucher)

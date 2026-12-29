@@ -448,7 +448,7 @@ export default function AdminLayout({
           ) : null}
           {selectedActivity && activeTab === 'activityConfig' && !canManageActivityConfig ? <Card><Empty description="无权修改活动配置" /></Card> : null}
           {selectedActivity && activeTab === 'dashboard' ? techRateView || (selectedActivity.type === 'jtqa' ? <TrafficQuizOverview activity={selectedActivity} /> : <ActivityDashboard activity={selectedActivity} phaseScope={selectedPhaseScope} />) : null}
-          {selectedActivity && activeTab === 'data' ? techRateView || (selectedActivity.type === 'jtqa' ? <TrafficQuizData activity={selectedActivity} /> : <DataViewPage activity={selectedActivity} canRedeemFraud={canManageActivityConfig} phaseScope={selectedPhaseScope} />) : null}
+          {selectedActivity && activeTab === 'data' ? techRateView || (selectedActivity.type === 'jtqa' ? <TrafficQuizData activity={selectedActivity} /> : <DataViewPage activity={selectedActivity} phaseScope={selectedPhaseScope} />) : null}
           {selectedActivity && activeTab === 'quizImport' && selectedActivity.type === 'quiz' && canAccessQuizImport ? <QuizQuestionImportPage activity={selectedActivity} /> : null}
           {selectedActivity && activeTab === 'quizImport' && selectedActivity.type === 'quiz' && !canAccessQuizImport ? <Card><Empty description="无权访问题库导入，请联系管理员授权。" /></Card> : null}
           {selectedActivity && activeTab === 'qualityMonth' && selectedActivity.type === 'otsuka_quality_month_quiz' ? <QualityMonthAdminPage activity={selectedActivity} /> : null}
