@@ -155,7 +155,7 @@ export default function TechRateAdmin({ activity, view }) {
       <Typography.Title level={4} style={{ margin: 0 }}>{({ overview: '技工评分汇总', dashboard: '各项平均分', data: '匿名评价明细' })[view]}</Typography.Title>
       <Space><Button danger onClick={() => Modal.confirm({
         title: '清空所有评价数据？',
-        content: '将删除本活动全部评分、草稿及已评价状态，无法恢复。微信身份和班组绑定会保留。',
+        content: '将删除本活动全部评分、草稿、已评价状态，以及所有微信身份和班组绑定，无法恢复。评价人需重新输入身份码并选择班组。',
         okText: '确认清空', okButtonProps: { danger: true }, cancelText: '取消',
         onOk: async () => { await adminRequest(path + '/clear', { method: 'POST' }); message.success('评价数据已清空'); reload() },
       })}>清空所有评价数据</Button><Tag color="green">提交后自动更新</Tag><Button onClick={reload}>刷新</Button><Button type="primary" loading={exporting} onClick={async () => {
