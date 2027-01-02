@@ -10,6 +10,7 @@ import { useWechatAuth } from '../../shared/hooks/useWechatAuth'
 import { useWechatShare } from '../../shared/hooks/useWechatShare'
 import { getQueryParam, getTokenFromUrl, isWechatBrowser, sanitizeUrlForWechat } from '../../shared/utils/url'
 import {
+  clearFengchengGuestToken,
   debugLogin,
   finishAttempt,
   getBootstrap,
@@ -20,6 +21,7 @@ import {
   resetFengchengDebugData,
   resetDemoActivity,
   startAttempt,
+  startFengchengGuest,
   submitAnswer,
   submitProfile,
   submitTimeout,
@@ -117,7 +119,9 @@ function QuizMain({ routeParams }) {
   const toastTimerRef = useRef(null)
   const rankRequestRef = useRef(false)
   const debugPcLoginRef = useRef(false)
-  const { authReady, blockedMessage, reauth } = useWechatAuth(activityKey, publicConfig)
+  const fengchengGuestMode = isFengchengQuiz(activityKey)
+  const { authReady: wechatAuthReady, blockedMessage, reauth } = useWechatAuth(activityKey, fengchengGuestMode ? null : publicConfig)
+  const authReady = fengchengGuestMode || wechatAuthReady
 
   useEffect(() => {
     activityAudioService.init({ activityKey })
@@ -165,6 +169,15 @@ function QuizMain({ routeParams }) {
 
   const handleUnauthorized = useCallback((err, reason, options = {}) => {
     if (!isUnauthorizedError(err)) return false
+    if (fengchengGuestMode) {
+      clearFengchengGuestToken()
+      setCurrent(null)
+      setActiveAttemptId(null)
+      setFengchengProfileOpen(false)
+      setPage('home')
+      showToast('本次答题已失效，请重新填写信息参与', 1800)
+      return true
+    }
 
     const { bootstrapUnauthorized = false } = options
     if (bootstrapUnauthorized) {
@@ -186,7 +199,7 @@ function QuizMain({ routeParams }) {
     showToast('登录已失效，正在重新进入活动', 1800)
     reauth(reason)
     return true
-  }, [reauth, showToast])
+  }, [fengchengGuestMode, reauth, showToast])
 
   const handleWechatShareStatus = useCallback((status) => {
     if (status?.wxConfigStatus === 'failed' || status?.signatureStatus === 'failed' || status?.wxScriptLoadStatus === 'failed') {
@@ -279,7 +292,7 @@ function QuizMain({ routeParams }) {
 
   useEffect(() => {
     if (!publicConfig || !authReady) return
-    if (!getToken()) {
+    if (!fengchengGuestMode && !getToken()) {
       if (debug && import.meta.env.DEV && localDebugConfirm && !isWechatBrowser()) {
         if (debugPcLoginRef.current) return
         debugPcLoginRef.current = true
@@ -306,7 +319,7 @@ function QuizMain({ routeParams }) {
       return
     }
     loadBootstrap()
-  }, [activityKey, authReady, debug, fengchengSkin, loadBootstrap, publicConfig, showError])
+  }, [activityKey, authReady, debug, fengchengGuestMode, fengchengSkin, loadBootstrap, localDebugConfirm, publicConfig, showError])
 
   function startAuthorize() {
     debugLog('[QuizAuthDebug] oauth redirect', {
@@ -363,6 +376,12 @@ function QuizMain({ routeParams }) {
       return
     }
     if (fengchengSkin && handleFengchengPhaseUnavailable()) return
+    if (fengchengGuestMode) {
+      if (submitting) return
+      setPage('home')
+      setFengchengProfileOpen(true)
+      return
+    }
     if (!getToken()) return startAuthorize()
     if (!bootstrap?.profileCompleted) {
       if (fengchengSkin) {
@@ -387,14 +406,7 @@ function QuizMain({ routeParams }) {
         requestId: `web-start-${timestamp}`,
         clientNonce: `web-${timestamp}`,
       })
-      const attemptId = data.attemptId || data.current?.attemptId || data.currentAttempt?.attemptId
-      if (!attemptId) throw new Error('开始答题失败，缺少 attemptId')
-      setActiveAttemptId(attemptId)
-      setResultAttemptId(null)
-      const currentData = data.currentQuestion ? data : await getCurrentAttempt(activityKey, attemptId)
-      setCurrent(currentData)
-      setFeedback(null)
-      setPage('question')
+      await openStartedAttempt(data)
     } catch (err) {
       if (handleUnauthorized(err, 'start-attempt-401')) return
       if (fengchengSkin && /答题次数已用完/.test(err?.message || '')) {
@@ -407,7 +419,19 @@ function QuizMain({ routeParams }) {
     }
   }
 
+  async function openStartedAttempt(data) {
+    const attemptId = data.attemptId || data.current?.attemptId || data.currentAttempt?.attemptId
+    if (!attemptId) throw new Error('开始答题失败，缺少 attemptId')
+    const currentData = data.currentQuestion ? data : await getCurrentAttempt(activityKey, attemptId)
+    setActiveAttemptId(attemptId)
+    setResultAttemptId(null)
+    setCurrent(currentData)
+    setFeedback(null)
+    setPage('question')
+  }
+
   async function handleProfileSubmit(profile) {
+    if (submitting) return
     if (fengchengSkin && resolveActivityWindowStatus(bootstrap?.activity || publicConfig) === 'ended') {
       showActivityEndedAndOpenRank()
       return
@@ -415,6 +439,12 @@ function QuizMain({ routeParams }) {
     if (fengchengSkin && handleFengchengPhaseUnavailable()) return
     setSubmitting(true)
     try {
+      if (fengchengGuestMode) {
+        const data = await startFengchengGuest(activityKey, profile)
+        await openStartedAttempt(data)
+        setFengchengProfileOpen(false)
+        return
+      }
       const profileResult = await submitProfile(activityKey, profile)
       setBootstrap((value) => ({ ...(value || {}), participant: profileResult.participant, profileCompleted: true }))
       setFengchengProfileOpen(false)
@@ -625,7 +655,7 @@ function QuizMain({ routeParams }) {
     setFengchengProfileOpen(false)
   }
 
-  if (blockedMessage) {
+  if (!fengchengGuestMode && blockedMessage) {
     return (
       <main className="quiz-loading-page quiz-wechat-blocked-page">
         <div className="quiz-wechat-blocked-message">
@@ -654,7 +684,7 @@ function QuizMain({ routeParams }) {
         {page === 'home' ? (
           <FengchengHomePage
             publicConfig={publicConfig}
-            profile={bootstrap?.participant}
+            profile={null}
             profileModalOpen={fengchengProfileOpen}
             submitting={submitting}
             onStart={handleStart}

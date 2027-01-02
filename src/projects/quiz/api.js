@@ -1,5 +1,10 @@
 import { getToken, request } from '../../shared/api/request'
 import { debugLog, debugWarn, isQuizAuthDebugEnabled, setQuizAuthDebugState } from '../../shared/debug/quizAuthDebug'
+import { FENGCHENG_ACTIVITY_KEY } from './fengcheng/config'
+
+// This participation token stays in this page only; never replace the user's WeChat login.
+let fengchengGuestToken = ''
+export function clearFengchengGuestToken() { fengchengGuestToken = '' }
 
 export function isUnauthorizedError(error) {
   const response = error?.response || {}
@@ -9,6 +14,13 @@ export function isUnauthorizedError(error) {
 }
 
 async function quizRequest(path, options = {}) {
+  if (path.startsWith(`/quiz/activities/${FENGCHENG_ACTIVITY_KEY}/`) && !options.skipAuth) {
+    options = {
+      ...options,
+      skipAuth: true,
+      headers: { ...options.headers, ...(fengchengGuestToken ? { Authorization: `Bearer ${fengchengGuestToken}` } : {}) },
+    }
+  }
   const method = options.method || 'GET'
   const hasAuth = Boolean(getToken())
 
@@ -79,7 +91,18 @@ async function quizRequest(path, options = {}) {
 
 export const getPublicConfig = (activityKey) => quizRequest(`/activities/${activityKey}/public-config`, { skipAuth: true })
 
-export const getBootstrap = (activityKey) => quizRequest(`/quiz/activities/${activityKey}/bootstrap`)
+export const getBootstrap = (activityKey) => activityKey === FENGCHENG_ACTIVITY_KEY
+  ? quizRequest(`/quiz/activities/${activityKey}/fengcheng-public-bootstrap`, { skipAuth: true })
+  : quizRequest(`/quiz/activities/${activityKey}/bootstrap`)
+
+export async function startFengchengGuest(activityKey, profile) {
+  const data = await quizRequest(`/quiz/activities/${activityKey}/fengcheng-guest-start`, {
+    method: 'POST', skipAuth: true, body: JSON.stringify(profile),
+  })
+  if (!data?.token) throw new Error('开始答题失败，请重试')
+  fengchengGuestToken = data.token
+  return data
+}
 
 export const debugLogin = (activityKey, debugUser = 'pc', confirm = 'RESET_FENGCHENG_QUIZ') =>
   quizRequest(`/quiz/activities/${activityKey}/debug-login`, {
